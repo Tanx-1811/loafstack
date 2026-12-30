@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Trang chỉ được lưu tiến độ và mở hộp thoại lưu tệp.",
+  "windows": ["main"],
+  "permissions": ["allow-save-progress", "allow-save-file"]
+}

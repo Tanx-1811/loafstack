@@ -1,11 +1,11 @@
 // Renders every brand picture from public/favicon.svg and docs/screenshots/canh-pho.png.
 // Run `npm run screenshots` first if the street has changed.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
+import { root, run } from './run.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = async (path, type) => `data:${type};base64,${(await readFile(join(root, path))).toString('base64')}`;
 
 const svg = await readFile(join(root, 'public/favicon.svg'), 'utf8');
@@ -47,15 +47,16 @@ const jobs = [
   ['docs/brand/icon-512.png', 512, 512, icon(512, 84, '#1f49cc', white)],
   ['public/og.png', 1200, 630, banner(1200, 630)],
   ['docs/brand/banner.png', 1600, 640, banner(1600, 640)],
-  ['desktop/assets/icon-mac.png', 1024, 1024, plate(1024, 100, 185)],
-  ['desktop/assets/icon-win.png', 512, 512, plate(512, 8, 96)],
-  ['desktop/assets/dmg.png', 600, 440, dmg],
-  ['desktop/assets/dmg@2x.png', 600, 440, dmg, 2],
+  ['src-tauri/icons/mac.png', 1024, 1024, plate(1024, 100, 185)],
+  ['src-tauri/icons/icon.png', 512, 512, plate(512, 8, 96)],
+  ['src-tauri/dmg/dmg.png', 600, 440, dmg],
+  ['src-tauri/dmg/dmg@2x.png', 600, 440, dmg, 2],
 ];
 /** Small pictures on the home page. */
-const cards = ['xuong', 'ca-truc', 'on-tap'];
+const cards = ['pho', 'xuong', 'ca-truc'];
 
-for (const dir of ['docs/brand', 'desktop/assets', 'public/cards']) await mkdir(join(root, dir), { recursive: true });
+for (const dir of ['docs/brand', 'src-tauri/icons', 'src-tauri/dmg', 'public/cards'])
+  await mkdir(join(root, dir), { recursive: true });
 const browser = await chromium.launch();
 await Promise.all([
   ...jobs.map(async ([file, width, height, html, deviceScaleFactor = 1]) => {
@@ -85,3 +86,14 @@ await Promise.all([
   }),
 ]);
 await browser.close();
+
+// macOS wants room around the icon, Windows does not, so each gets its own.
+const icons = await mkdtemp(join(tmpdir(), 'loafstack-icons-'));
+for (const [from, to] of [
+  ['mac.png', 'icon.icns'],
+  ['icon.png', 'icon.ico'],
+]) {
+  run('npx', 'tauri', 'icon', join(root, 'src-tauri/icons', from), '-o', icons);
+  await copyFile(join(icons, to), join(root, 'src-tauri/icons', to));
+}
+await rm(icons, { recursive: true });

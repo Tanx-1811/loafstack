@@ -1,0 +1,30 @@
+[package]
+name = "loafstack"
+# The real version is the one in package.json.
+version = "0.0.0"
+description = "Học System Design, CI/CD và bảo mật API qua một xe bánh mì 3D"
+license = "MIT"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-window-state = "2"
+
+[features]
+# Builds an app that runs src-tauri/selftest/check.js and reports back. Never shipped.
+selftest = []
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

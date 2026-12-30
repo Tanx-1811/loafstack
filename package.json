@@ -1,12 +1,11 @@
 {
   "name": "loafstack",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Học System Design, CI/CD và bảo mật API qua một xe bánh mì 3D lớn dần từ 10 lên 100 triệu khách.",
   "author": "Loafstack",
   "license": "MIT",
-  "main": "desktop/main.mjs",
   "engines": {
     "node": ">=22.12"
   },
@@ -20,13 +19,14 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --project=e2e",
+    "test:e2e": "playwright test --project=e2e --project=webkit",
+    "test:rust": "node scripts/app.mjs rust",
     "screenshots": "playwright test --project=screenshots",
     "brand": "node scripts/brand.mjs",
-    "app": "vite build && electron .",
-    "app:mac": "npm run build && electron-builder --mac --publish never",
-    "app:win": "npm run build && electron-builder --win --publish never",
-    "test:app": "npm run build && playwright test -c playwright.desktop.config.ts"
+    "app": "node scripts/app.mjs dev",
+    "app:mac": "node scripts/app.mjs mac",
+    "app:win": "node scripts/app.mjs win",
+    "test:app": "node scripts/selftest.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
@@ -43,13 +43,12 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "electron": "^45.8.3",
-    "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",

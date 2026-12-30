@@ -8,12 +8,12 @@ App chưa có chứng chỉ trả phí của Apple và Microsoft, nên lần đ�
 
 Cần macOS 13 trở lên.
 
-1. Chọn đúng tệp: chip Apple (M1 trở đi) lấy `mac-arm64.dmg`, máy Intel lấy `mac-x64.dmg`. Không rõ thì bấm biểu tượng quả táo, chọn "Giới thiệu về máy Mac này".
-2. Mở tệp `.dmg`, kéo Loafstack vào thư mục Applications.
+1. Tải tệp `mac.dmg`. Một tệp dùng cho cả chip Apple lẫn máy Intel.
+2. Mở tệp vừa tải, kéo Loafstack vào thư mục Applications.
 3. Mở Loafstack. Nếu macOS báo không xác minh được, bấm "Xong".
 4. Vào Cài đặt hệ thống, mục "Quyền riêng tư & Bảo mật", kéo xuống dưới, bấm "Vẫn mở" cạnh dòng nhắc tới Loafstack. Chỉ phải làm một lần.
 
-Gỡ: kéo Loafstack trong Applications vào Thùng rác. Muốn xoá cả tiến độ thì xoá thêm thư mục `~/Library/Application Support/Loafstack`.
+Gỡ: kéo Loafstack trong Applications vào Thùng rác. Muốn xoá cả tiến độ thì xoá thêm thư mục `~/Library/Application Support/app.loafstack`.
 
 ## Windows
 
@@ -23,7 +23,9 @@ Cần Windows 10 trở lên, bản 64-bit.
 2. Nếu hiện khung xanh "Windows đã bảo vệ PC của bạn", bấm "Thông tin thêm" rồi "Vẫn chạy".
 3. Chọn nơi cài rồi bấm tiếp. Không cần quyền quản trị.
 
-Gỡ: Cài đặt, Ứng dụng, Loafstack, Gỡ cài đặt. Tiến độ được giữ lại trong `%APPDATA%\Loafstack`, xoá thư mục đó nếu không cần nữa.
+App dùng WebView2 của Microsoft để hiện trang. Windows 11 và phần lớn máy Windows 10 đã có sẵn. Máy nào chưa có thì bộ cài tự tải về, lúc đó cần mạng.
+
+Gỡ: Cài đặt, Ứng dụng, Loafstack, Gỡ cài đặt. Lúc gỡ có ô để chọn xoá luôn tiến độ. Nếu không chọn, tiến độ vẫn nằm trong `%APPDATA%\app.loafstack`.
 
 ## Mang tiến độ sang máy khác
 

@@ -1,0 +1,17 @@
+{
+  "identifier": "app.loafstack.selftest",
+  "build": { "beforeBuildCommand": "" },
+  "app": {
+    "security": {
+      "capabilities": [
+        "main",
+        {
+          "identifier": "selftest",
+          "description": "Chỉ có trong bản tự kiểm tra.",
+          "windows": ["main"],
+          "permissions": ["allow-selftest-done"]
+        }
+      ]
+    }
+  }
+}
