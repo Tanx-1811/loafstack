@@ -9,7 +9,7 @@ import { LineChart } from './LineChart.tsx';
 import { REASONS } from './reasons.ts';
 
 const TABS = [
-  { id: 'khach', label: 'Theo chân một khách' },
+  { id: 'khach', label: 'Theo chân khách' },
   { id: 'nhat-ky', label: 'Nhật ký' },
   { id: 'bieu-do', label: 'Biểu đồ' },
 ] as const;

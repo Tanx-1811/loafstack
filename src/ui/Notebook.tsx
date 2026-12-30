@@ -48,7 +48,7 @@ export function Notebook() {
   return (
     <div className="page">
       <h1>Sổ tay của bạn</h1>
-      <p className="lead">Những gì bạn tự giảng lại, gom về một chỗ. Chỉ lưu trên trình duyệt này.</p>
+      <p className="lead">Những gì bạn tự giảng lại, gom về một chỗ. Chỉ lưu trên máy này.</p>
       <ul className="tally">
         {TRACKS.map((t) => {
           const list = LESSONS.filter((l) => l.track === t.id);

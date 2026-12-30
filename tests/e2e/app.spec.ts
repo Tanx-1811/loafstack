@@ -126,6 +126,139 @@ test('từ điển tìm được không dấu', async ({ page }) => {
   await expect(page.locator('.empty')).toBeVisible();
 });
 
+test('xưởng: tự thêm món, nối đường tới khi đề đạt, hoàn tác được, tải lại vẫn còn', async ({ page }) => {
+  await page.goto('/?debug#/xuong/khai-truong');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Chấm bài' }).click();
+  await expect(page.locator('.goals .bad').first()).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Dựng' }).click();
+  const pieces = page.locator('.pieces > li');
+  const put = (name: string) => page.locator('.chips').getByRole('button', { name, exact: true }).click();
+  const from = (name: string) => page.getByLabel('Nhận từ').selectOption({ label: name });
+  const to = (name: string) => page.getByLabel('Nối tới').selectOption({ label: name });
+  await put('Người điều phối');
+  await from('Đầu ngõ');
+  await to('Xe');
+  await put('Xe');
+  await from('Người điều phối');
+  await to('Kho');
+  await put('Tủ giữ nóng');
+  await from('Xe 1');
+  await from('Xe 2');
+  await pieces.filter({ hasText: 'Đầu ngõ' }).getByRole('button').first().click();
+  await page.locator('.roads li', { hasText: 'Xe 1' }).getByRole('button').click();
+  await expect(pieces).toHaveCount(6);
+  await expect(page.locator('.findings .bad')).toHaveCount(0);
+
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(pieces).toHaveCount(5);
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Làm lại' }).click();
+  await expect(pieces).toHaveCount(6);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Chấm bài' }).click();
+  await expect(page.getByText('Đạt hết.')).toBeVisible();
+  await page.goto('/#/xuong');
+  await expect(page.locator('.panel')).toContainText('1/7 đã giải');
+});
+
+test('xưởng: thử tải vẽ được hai biểu đồ và nói chỗ nghẽn', async ({ page }) => {
+  await page.goto('/?debug#/xuong/tram-trieu');
+  await page.getByRole('tab', { name: 'Thử sức' }).click();
+  await page.getByRole('button', { name: 'Chạy thử tải' }).click();
+  await expect(page.locator('.panel .chart')).toHaveCount(2, { timeout: 20_000 });
+  await expect(page.locator('.headline').first()).toContainText('khách');
+});
+
+test('ca trực: chữa sai thì chưa khỏi, chữa đúng thì có biên bản và sao', async ({ page }) => {
+  await page.goto('/?debug#/ca-truc/cong-thuc-moi');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  await skip(page, 14);
+  await expect(page.locator('.call.is-ringing')).toBeVisible();
+  const act = (name: string) =>
+    page.locator('.fixes > li', { hasText: name }).getByRole('button', { name: 'Làm' }).click();
+  await act('Gọi thêm bốn xe');
+  for (let i = 0; i < 10; i++) await skip(page, 2);
+  await expect(page.locator('.debrief')).toHaveCount(0);
+  await act('Quay về công thức hôm qua');
+  for (let i = 0; i < 20; i++) await skip(page, 2);
+  await expect(page.locator('.debrief')).toBeVisible();
+  await page.goto('/#/ca-truc');
+  await expect(page.locator('.roster a').first().locator('.stars')).toBeVisible();
+});
+
+test('soi: theo chân một khách, đọc nhật ký, xem biểu đồ', async ({ page }) => {
+  await page.goto('/?debug#/bai/them-xe?so=2');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  await skip(page, 20);
+  await page.locator('main').focus();
+  await page.keyboard.press('i');
+  await expect(page.locator('.waterfall li').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Biểu đồ' }).check({ force: true });
+  await expect(page.locator('.charts .chart').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng ngăn soi' }).click();
+  await expect(page.locator('.inspector')).toHaveCount(0);
+});
+
+test('thẻ nhớ chấm bằng bàn phím và nhớ sau khi tải lại', async ({ page }) => {
+  await page.goto('/#/on-tap');
+  await page.getByRole('button', { name: 'Bắt đầu lật thẻ' }).click();
+  await expect(page.getByText('Còn 12 thẻ')).toBeVisible();
+  await page.getByRole('button', { name: 'Lật thẻ' }).click();
+  await page.keyboard.press('3');
+  await expect(page.getByText('Còn 11 thẻ')).toBeVisible();
+  const second = await page.locator('.flash h2').textContent();
+  await page.reload();
+  await page.getByRole('button', { name: 'Bắt đầu lật thẻ' }).click();
+  await expect(page.locator('.flash h2')).toHaveText(second!);
+});
+
+test('bài thi chấm một lượt và lưu kết quả', async ({ page }) => {
+  await page.goto('/#/on-tap/thi');
+  await page.getByRole('button', { name: 'Bắt đầu thi' }).click();
+  for (let i = 0; i < 9; i++) {
+    await page.locator('.option').first().click();
+    await page.getByRole('button', { name: 'Câu sau' }).click();
+  }
+  await page.getByRole('button', { name: 'Nộp bài (còn trống 1)' }).click();
+  await expect(page.locator('.headline')).toContainText('trên 10 câu');
+  await page.getByRole('button', { name: 'Thi lượt khác' }).click();
+  await expect(page.locator('.rows li')).toHaveCount(1);
+});
+
+test('tìm nhanh bằng Ctrl K và bảng phím tắt bằng dấu hỏi', async ({ page }) => {
+  await page.goto('/#/so-tay');
+  await page.locator('main').focus();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('muc luc');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mục lục cuốn sổ');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.locator('main').focus();
+  await page.keyboard.press('?');
+  await expect(page.getByRole('dialog', { name: 'Phím tắt' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+});
+
+test('lưu tiến độ ra tệp rồi nạp lại trên máy trống', async ({ page, browser }) => {
+  await page.goto('/#/on-tap');
+  await page.getByRole('button', { name: 'Bắt đầu lật thẻ' }).click();
+  await page.getByRole('button', { name: 'Lật thẻ' }).click();
+  await page.keyboard.press('3');
+  await page.goto('/#/so-tay');
+  const wait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Lưu tiến độ ra tệp' }).click();
+  const path = await (await wait).path();
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(new URL('/#/so-tay', page.url()).href);
+  await expect(other.locator('.tally')).toContainText('0 ngày liền');
+  await other.locator('input[type=file]').setInputFiles(path);
+  await expect(other.getByText('Đã nạp lại tiến độ')).toBeVisible();
+  await expect(other.locator('.tally')).toContainText('1 ngày liền');
+});
+
 test('đường dẫn sai có trang báo riêng', async ({ page }) => {
   await page.goto('/#/bai/khong-co');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không có bài này');
@@ -151,11 +284,20 @@ const PAGES = [
   ['phố', '/#/pho?muc=7&xe=10&kiot=1&tu=1&day=1'],
   ['từ điển', '/#/tu-dien'],
   ['sổ tay', '/#/so-tay'],
+  ['xưởng', '/#/xuong'],
+  ['xưởng, dựng', '/#/xuong/khai-truong', 'Dựng'],
+  ['xưởng, thử sức', '/#/xuong/tram-trieu', 'Thử sức'],
+  ['danh sách ca trực', '/#/ca-truc'],
+  ['ca trực', '/#/ca-truc/may-ban'],
+  ['thẻ nhớ', '/#/on-tap'],
+  ['bài thi', '/#/on-tap/thi'],
+  ['phỏng vấn thử', '/#/on-tap/phong-van/ban-ve'],
 ] as const;
 
 for (const theme of ['light', 'dark'] as const)
   for (const width of [390, 1440])
     test(`khả năng tiếp cận và không tràn ngang, ${theme}, ${width}px`, async ({ page }) => {
+      test.setTimeout(120_000);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.setViewportSize({ width, height: 860 });
       for (const [name, url, tab] of PAGES) {

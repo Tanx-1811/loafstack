@@ -1,6 +1,6 @@
 import { ArrowRight, Check, RotateCcw, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { GLOSSARY, lessonById, TRACKS } from '../lessons/index.ts';
+import { TERMS, lessonById, TRACKS } from '../lessons/index.ts';
 import type { TrackId } from '../lessons/types.ts';
 import { cardId, dayNumber, deckOf, INTERVALS, NEW_PER_DAY, type Grade } from '../review/cards.ts';
 import { buildExam, type ExamItem } from '../review/exam.ts';
@@ -57,12 +57,12 @@ function Cards() {
   const today = dayNumber();
 
   const met = useMemo(
-    () => GLOSSARY.filter((g) => missions[g.lesson.id]?.length || answers[g.lesson.id]?.some((a) => a !== null)),
+    () => TERMS.filter((g) => missions[g.lesson.id]?.length || answers[g.lesson.id]?.some((a) => a !== null)),
     [missions, answers],
   );
-  const pool = scope === 'met' && met.length ? met : GLOSSARY;
+  const pool = scope === 'met' && met.length ? met : TERMS;
   const deck = useMemo(() => deckOf(cards, today, pool), [cards, today, pool]);
-  const current = queue?.length ? GLOSSARY.find((g) => cardId(g) === queue[0]) : undefined;
+  const current = queue?.length ? TERMS.find((g) => cardId(g) === queue[0]) : undefined;
 
   const start = () => {
     setQueue([...deck.due, ...deck.fresh].map(cardId));
@@ -155,7 +155,7 @@ function Cards() {
         </li>
         <li>
           <b>
-            {learnt}/{GLOSSARY.length}
+            {learnt}/{TERMS.length}
           </b>{' '}
           đã nhớ lâu
         </li>

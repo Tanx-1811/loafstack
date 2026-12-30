@@ -2,13 +2,23 @@ import { readCount, readError, readP95, readRate } from '../lessons/common.ts';
 import type { Playable } from '../lessons/street.ts';
 import type { Sim, Snapshot } from '../sim/engine.ts';
 import { buildWorld, troubleOf } from '../workshop/build.ts';
-import { add, link, make, outOf, type Design } from '../workshop/design.ts';
+import { add, link, make, outOf, type Design, move } from '../workshop/design.ts';
 
 /** The street everybody keeps watch over: an ordinary shop with a few spare parts. */
-export const POST: Design = make(
+const PLAN = make(
   { lb: 1, app: 5, cache: [2], db: 1, queue: 1, worker: [1], supplier: [0] },
   'nguoi>lb1 lb1>app* app*>cache1 app*>db1 app*>supplier1 app*>queue1 queue1>worker1',
 );
+/** Spread out so that no sign hides another. */
+export const POST: Design = (
+  [
+    ['cache1', 2.5, -6.5],
+    ['db1', 7.5, -4.5],
+    ['supplier1', 12.5, 0],
+    ['queue1', 3.5, 5],
+    ['worker1', 8.5, 4.5],
+  ] as const
+).reduce<Design>((d, [id, x, z]) => move(d, id, x, z), PLAN);
 const TRAFFIC = { khach: 4.5, tinh: 10, dat: 20, bot: 0 };
 const EXTRA = 4;
 

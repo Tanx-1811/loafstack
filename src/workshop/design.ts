@@ -125,7 +125,7 @@ export function tidy(d: Design): Design {
       const col = fold ? Math.floor(i / perColumn) : 0;
       const row = fold ? i % perColumn : i;
       const height = fold && col === 1 ? list.length - perColumn : perColumn;
-      const z = (row - (height - 1) / 2) * Math.min(3, 15 / Math.max(1, height - 1));
+      const z = (row - (height - 1) / 2) * Math.min(4.2, 15 / Math.max(1, height - 1));
       out = move(out, p.id, -width / 2 + c * gap + (col ? 2.4 : 0), z);
     });
   }

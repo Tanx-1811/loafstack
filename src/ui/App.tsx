@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { lessonById } from '../lessons/index.ts';
 import { useProgress } from '../state/progress.ts';
 import { Glossary } from './Glossary.tsx';
+import { Guard } from './Guard.tsx';
 import { Home } from './Home.tsx';
 import { useDark, useRoute } from './hooks.ts';
 import { LessonPage } from './LessonPage.tsx';
@@ -71,25 +72,27 @@ export function App() {
       <Palette open={dialog === 'find'} onClose={() => setDialog(null)} />
       <Shortcuts open={dialog === 'keys'} onClose={() => setDialog(null)} />
       <main id="noi-dung" tabIndex={-1}>
-        {lesson ? (
-          <LessonPage key={lesson.id} lesson={lesson} query={query} />
-        ) : page === 'pho' ? (
-          <StreetPage query={query} />
-        ) : page === 'xuong' ? (
-          <WorkshopPage id={id} query={query} />
-        ) : page === 'ca-truc' ? (
-          <NightPage id={id} />
-        ) : page === 'on-tap' ? (
-          <ReviewPage part={id} id={path[2]} />
-        ) : page === 'tu-dien' ? (
-          <Glossary />
-        ) : page === 'so-tay' ? (
-          <Notebook />
-        ) : page === 'bai' ? (
-          <Missing />
-        ) : (
-          <Home />
-        )}
+        <Guard key={path.join('/')}>
+          {lesson ? (
+            <LessonPage key={lesson.id} lesson={lesson} query={query} />
+          ) : page === 'pho' ? (
+            <StreetPage query={query} />
+          ) : page === 'xuong' ? (
+            <WorkshopPage id={id} query={query} />
+          ) : page === 'ca-truc' ? (
+            <NightPage id={id} />
+          ) : page === 'on-tap' ? (
+            <ReviewPage part={id} id={path[2]} />
+          ) : page === 'tu-dien' ? (
+            <Glossary />
+          ) : page === 'so-tay' ? (
+            <Notebook />
+          ) : page === 'bai' ? (
+            <Missing />
+          ) : (
+            <Home />
+          )}
+        </Guard>
       </main>
     </>
   );

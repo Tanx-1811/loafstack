@@ -1,4 +1,4 @@
-import { GLOSSARY, type GlossaryEntry } from '../lessons/index.ts';
+import { TERMS, type GlossaryEntry } from '../lessons/index.ts';
 
 export interface Card {
   /** How many times in a row it was remembered, up to the last interval. */
@@ -35,7 +35,7 @@ export interface Deck {
 export function deckOf(
   cards: Record<string, Card>,
   today: number,
-  pool: GlossaryEntry[] = GLOSSARY,
+  pool: GlossaryEntry[] = TERMS,
   room = NEW_PER_DAY,
 ): Deck {
   const due = pool

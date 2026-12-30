@@ -84,6 +84,8 @@ function Workshop({ brief, query }: { brief?: Brief; query: URLSearchParams }) {
   const [tab, setTab] = useState<TabId>(brief ? 'de' : query.has('d') ? 'dung' : 'de');
 
   const live = useRef(design);
+  /** The last committed design: dragging changes `design` many times before it counts as one step. */
+  const before = useRef(design);
   const [session] = useState(() => {
     const scene = workshopScene(slot, live, brief?.budget);
     return new Session(scene, { params: brief ? brief.params : paramsFromQuery(scene.params, query) });
@@ -99,7 +101,8 @@ function Workshop({ brief, query }: { brief?: Brief; query: URLSearchParams }) {
   const show = useCallback(
     (next: Design, commit = true) => {
       if (commit) {
-        setPast((p) => [...p, before.current].slice(-60));
+        const last = before.current;
+        setPast((p) => [...p, last].slice(-60));
         setFuture([]);
         before.current = next;
         useProgress.getState().draft(slot, encode(next));
@@ -110,14 +113,14 @@ function Workshop({ brief, query }: { brief?: Brief; query: URLSearchParams }) {
     },
     [session, slot],
   );
-  const before = useRef(design);
 
   const travel = (back: boolean) => {
     const [source, sink] = back ? [past, setFuture] : [future, setPast];
     const target = source.at(-1);
     if (!target) return;
     (back ? setPast : setFuture)(source.slice(0, -1));
-    sink((list) => [...list, before.current]);
+    const last = before.current;
+    sink((list) => [...list, last]);
     before.current = target;
     live.current = target;
     setDesign(target);
@@ -297,7 +300,7 @@ function BriefCard({
 }) {
   const [goals, setGoals] = useState<{ for: Design; list: Goal[] } | null>(null);
   const [hint, setHint] = useState(false);
-  const done = useProgress((s) => s.missions.xuong ?? []).includes(brief.id);
+  const done = useProgress((s) => s.missions.xuong?.includes(brief.id) ?? false);
   const next = BRIEFS[BRIEFS.indexOf(brief) + 1];
   const passed = goals?.list.every((g) => g.ok) ?? false;
   const stale = goals !== null && goals.for !== design;

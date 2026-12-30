@@ -129,7 +129,7 @@ export function PlayStage({
               {note}
             </div>
           )}
-          {can3d && ready && !note && <Tip session={session} />}
+          {can3d && ready && !note && !inspecting && !picked && <Tip session={session} />}
           <div className="toast-area" role="status">
             {toast && (
               <p className="toast" key={toast}>

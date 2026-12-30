@@ -49,6 +49,6 @@ export interface GlossaryEntry extends Term {
   lesson: Lesson;
 }
 
-export const GLOSSARY: GlossaryEntry[] = LESSONS.flatMap((lesson) => lesson.terms.map((t) => ({ ...t, lesson }))).sort(
-  (a, b) => a.tech.localeCompare(b.tech, 'vi'),
-);
+/** Every term in the order it is taught. */
+export const TERMS: GlossaryEntry[] = LESSONS.flatMap((lesson) => lesson.terms.map((t) => ({ ...t, lesson })));
+export const GLOSSARY: GlossaryEntry[] = [...TERMS].sort((a, b) => a.tech.localeCompare(b.tech, 'vi'));
