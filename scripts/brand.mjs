@@ -31,22 +31,57 @@ const banner = (w, h) => `<style>${css}
   <div class="text"><div class="logo">${white}<span>Loafstack</span></div><h1>Từ 10 tới 100 triệu khách, bằng một xe bánh mì</h1>
   <p>Học System Design, CI/CD và bảo mật API bằng cách tự tay vận hành.</p></div><div class="pic"></div>`;
 
+// App icons: a plate on Apple's icon grid for macOS, filling the square for Windows.
+const plate = (size, inset, radius) =>
+  `<body style="margin:0;width:${size}px;height:${size}px;display:grid;place-items:center"><div style="width:${size - inset * 2}px;height:${size - inset * 2}px;border-radius:${radius}px;background:#1f49cc;display:grid;place-items:center"><div style="width:62%;line-height:0">${white}</div></div>`;
+const dmg = `<style>${css}
+  body{margin:0;width:600px;height:440px;background:#f1f5fb;color:#101a30;font-family:B;position:relative}
+  svg.arrow{position:absolute;left:252px;top:172px}
+  div{position:absolute;left:48px;right:48px;top:300px;text-align:center;font:500 13px/1.5 B;color:#46536d}
+  b{display:block;font:700 16px/1.4 B;color:#101a30;margin-bottom:6px}</style>
+  <svg class="arrow" width="96" height="36" viewBox="0 0 96 36" fill="none" stroke="#1f49cc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h84M74 5l14 13-14 13"/></svg>
+  <div><b>Kéo Loafstack vào Applications</b>Lần đầu mở, nếu macOS chặn: vào Cài đặt hệ thống,<br>Quyền riêng tư và bảo mật, kéo xuống, bấm "Vẫn mở".</div>`;
+
 const jobs = [
   ['public/icon-180.png', 180, 180, icon(180, 30, '#fff', svg)],
   ['docs/brand/icon-512.png', 512, 512, icon(512, 84, '#1f49cc', white)],
   ['public/og.png', 1200, 630, banner(1200, 630)],
   ['docs/brand/banner.png', 1600, 640, banner(1600, 640)],
+  ['desktop/assets/icon-mac.png', 1024, 1024, plate(1024, 100, 185)],
+  ['desktop/assets/icon-win.png', 512, 512, plate(512, 8, 96)],
+  ['desktop/assets/dmg.png', 600, 440, dmg],
+  ['desktop/assets/dmg@2x.png', 600, 440, dmg, 2],
 ];
+/** Small pictures on the home page. */
+const cards = ['xuong', 'ca-truc', 'on-tap'];
 
-await mkdir(join(root, 'docs/brand'), { recursive: true });
+for (const dir of ['docs/brand', 'desktop/assets', 'public/cards']) await mkdir(join(root, dir), { recursive: true });
 const browser = await chromium.launch();
-await Promise.all(
-  jobs.map(async ([file, width, height, html]) => {
-    const page = await browser.newPage({ viewport: { width, height } });
+await Promise.all([
+  ...jobs.map(async ([file, width, height, html, deviceScaleFactor = 1]) => {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
     await page.setContent(html, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
-    await writeFile(join(root, file), await page.screenshot());
+    await writeFile(join(root, file), await page.screenshot({ omitBackground: true }));
     console.log(file);
   }),
-);
+  ...cards.map(async (name) => {
+    const page = await browser.newPage();
+    const url = await page.evaluate(
+      async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = 960;
+        canvas.height = 600;
+        canvas.getContext('2d').drawImage(img, 0, 0, 960, 600);
+        return canvas.toDataURL('image/webp', 0.86);
+      },
+      await data(`docs/screenshots/the-${name}.png`, 'image/png'),
+    );
+    await writeFile(join(root, `public/cards/${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
+    console.log(`public/cards/${name}.webp`);
+  }),
+]);
 await browser.close();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measure } from '../../src/sim/measure.ts';
+import { measure, sweep } from '../../src/sim/measure.ts';
 import { BRIEFS, TEMPLATES } from '../../src/workshop/briefs.ts';
 import { CATALOG, KINDS } from '../../src/workshop/catalog.ts';
 import {
@@ -121,4 +121,15 @@ describe('soát và phá', () => {
     expect(inspect(d)[0]).toMatchObject({ tone: 'bad', piece: 'nguoi' });
     expect(measure(worldOf(d), traffic).inRate).toBe(0);
   });
+});
+
+describe('thử tải', () => {
+  it.each([...TEMPLATES.map((t) => [t.id, t.design] as const), ...BRIEFS.map((b) => [b.id, b.start] as const)])(
+    '%s: càng đông thì lỗi không giảm, nên biểu đồ không đánh lừa người xem',
+    async (_id, design) => {
+      const points = await sweep(worldOf(design), traffic, 'khach', [2, 3, 4, 5, 6, 8, 10], () => {});
+      for (const [i, p] of points.entries())
+        if (i) expect(p.err, `${points[i - 1]!.x} rồi ${p.x} khách/giây`).toBeGreaterThan(points[i - 1]!.err - 0.03);
+    },
+  );
 });

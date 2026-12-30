@@ -551,6 +551,20 @@ textarea {
   text-wrap: balance;
 }
 
+.story h2,
+.debrief h2 {
+  margin: 28px 0 12px;
+  font-size: 1.25rem;
+}
+.story h2:first-child {
+  margin-top: 0;
+}
+.panel-body .quiet + .button,
+.panel-body .lab-buttons + .quiet,
+.panel-body .lab-buttons + .mission-tools {
+  margin-top: 14px;
+}
+
 /* ---- Missions and settings ---- */
 .missions {
   display: grid;
@@ -2380,7 +2394,7 @@ dialog::backdrop {
 
 /* ---- Home: more than lessons ---- */
 .more {
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 72px 32px 0;
 }
@@ -2556,7 +2570,7 @@ dialog::backdrop {
     padding: 48px 16px 0;
   }
   .more ul {
-    grid-template-columns: 1fr;
+    gap: 20px;
   }
   .node-card {
     left: 6px;
@@ -2608,6 +2622,10 @@ dialog::backdrop {
   }
   .roster a {
     grid-template-columns: 1fr auto;
+  }
+  .more ul {
+    grid-template-columns: 1fr;
+    gap: 32px;
   }
   .inspector .segments label {
     padding: 6px 8px;

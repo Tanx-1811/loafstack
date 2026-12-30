@@ -1,9 +1,11 @@
 {
   "name": "loafstack",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Học System Design, CI/CD và bảo mật API qua một xe bánh mì 3D lớn dần từ 10 lên 100 triệu khách.",
+  "author": "Loafstack",
+  "main": "desktop/main.mjs",
   "engines": {
     "node": ">=22.12"
   },
@@ -19,7 +21,11 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=e2e",
     "screenshots": "playwright test --project=screenshots",
-    "brand": "node scripts/brand.mjs"
+    "brand": "node scripts/brand.mjs",
+    "app": "vite build && electron .",
+    "app:mac": "npm run build && electron-builder --mac --publish never",
+    "app:win": "npm run build && electron-builder --win --publish never",
+    "test:app": "npm run build && playwright test -c playwright.desktop.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",

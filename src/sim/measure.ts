@@ -72,6 +72,35 @@ export function measure(world: WorldFactory, params: Params, options: MeasureOpt
   };
 }
 
+/** One run is a roll of the dice near the breaking point, so several are averaged. */
+export function measureOften(
+  world: WorldFactory,
+  params: Params,
+  seeds: readonly number[],
+  options: Omit<MeasureOptions, 'seed'> = {},
+): Measured {
+  const runs = seeds.map((seed) => measure(world, params, { ...options, seed }));
+  const avg = (pick: (m: Measured) => number) => mean(runs.map(pick));
+  const hot = new Map<string, { id: string; name: string; busy: number; runs: number }>();
+  for (const { hot: h } of runs) {
+    if (!h) continue;
+    const seen = hot.get(h.id);
+    hot.set(h.id, { ...h, busy: (seen?.busy ?? 0) + h.busy, runs: (seen?.runs ?? 0) + 1 });
+  }
+  const top = [...hot.values()].sort((a, b) => b.busy - a.busy)[0];
+  return {
+    inRate: avg((m) => m.inRate),
+    okRate: avg((m) => m.okRate),
+    err: avg((m) => m.err),
+    p50: avg((m) => m.p50),
+    p95: avg((m) => m.p95),
+    cost: avg((m) => m.cost),
+    hot: top ? { id: top.id, name: top.name, busy: top.busy / top.runs } : null,
+  };
+}
+
+export const SWEEP_SEEDS = [7, 21, 99, 5, 42, 64, 13, 88] as const;
+
 export interface LoadPoint extends Measured {
   x: number;
 }
@@ -91,7 +120,7 @@ export async function sweep(
   const out: LoadPoint[] = [];
   for (const x of values) {
     if (stopped()) break;
-    const point = { x, ...measure(world, { ...params, [key]: x }, { seconds: 30 }) };
+    const point = { x, ...measureOften(world, { ...params, [key]: x }, SWEEP_SEEDS, { seconds: 40 }) };
     out.push(point);
     onPoint(point);
     await breathe();

@@ -1,0 +1,65 @@
+appId: app.loafstack
+productName: Loafstack
+copyright: Loafstack
+directories:
+  output: release
+  buildResources: desktop/assets
+# The page is already bundled into dist, so no node_modules are shipped.
+files:
+  - dist/**
+  - desktop/*.mjs
+  - desktop/*.cjs
+  - package.json
+  - '!node_modules/**'
+asar: true
+electronLanguages: [vi, en, en-US]
+protocols:
+  - name: Loafstack
+    schemes: [loafstack]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  resetAdHocDarwinSignature: true
+
+mac:
+  category: public.app-category.education
+  icon: desktop/assets/icon-mac.png
+  # No Apple developer certificate: signed ad hoc so that it runs on Apple chips.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  artifactName: Loafstack-${version}-mac-${arch}.${ext}
+dmg:
+  title: Loafstack
+  background: desktop/assets/dmg.png
+  iconSize: 96
+  window: { width: 600, height: 440 }
+  contents:
+    - { x: 160, y: 190, type: file }
+    - { x: 440, y: 190, type: link, path: /Applications }
+
+win:
+  icon: desktop/assets/icon-win.png
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: Loafstack-${version}-windows-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Loafstack
+  installerLanguages: [vi_VN, en_US]
+  language: '1066'
+  # Keeps learning progress unless the person removes it by hand.
+  deleteAppDataOnUninstall: false
+publish: null

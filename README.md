@@ -2,7 +2,7 @@
 
 # Loafstack
 
-Học **System Design, CI/CD và bảo mật API** bằng cách vận hành một xe bánh mì 3D, từ 10 khách tới 100 triệu khách mỗi ngày. Tiếng Việt, chạy ngay trong trình duyệt, không cần tài khoản.
+Học **System Design, CI/CD và bảo mật API** bằng cách vận hành một xe bánh mì 3D, từ 10 khách tới 100 triệu khách mỗi ngày. Tiếng Việt, không cần tài khoản, chạy trong trình duyệt hoặc cài thành app trên Mac và Windows.
 
 Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn vặn nút, đánh sập một xe, và hàng người trên phố phản ứng theo đúng quy luật của hệ thống thật. Cảnh 3D chỉ vẽ lại những gì mô phỏng tính ra, không có đoạn nào dựng sẵn.
 
@@ -10,20 +10,43 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 
 ## Có gì bên trong
 
-- **18 bài học**: 10 bài System Design, 3 bài CI/CD, 5 bài bảo mật API.
+- **24 bài học**: 12 bài System Design, 5 bài CI/CD, 7 bài bảo mật API.
 - **Bốn bước mỗi bài**, theo cách học của Richard Feynman: nghe chuyện, nghịch, gọi đúng tên, rồi tự giảng lại.
 - **Nhiệm vụ có chấm tự động**, kèm gợi ý và nút "Làm mẫu" để xem lời giải chạy trước mắt.
 - **Phố của bạn**: khu tự xây với 8 mốc, mỗi mốc có trần chi phí.
+- **Xưởng**: tự đặt 11 loại món, tự nối đường, rồi thử tải tới khi gãy, phá từng chỗ, giải 7 đề có chấm điểm. So được hai bản vẽ trên cùng biểu đồ.
+- **Ca trực đêm**: 9 đêm sự cố. Bạn chỉ nghe khách kêu gì, còn nguyên nhân phải tự tìm; xong đêm nào có biên bản đêm đó.
+- **Soi**: theo chân từng khách để thấy họ mất thời gian ở đâu, đọc nhật ký, xem biểu đồ theo thời gian.
+- **Ôn tập**: thẻ nhớ tự hẹn ngày quay lại, bài thi trộn câu hỏi, 5 đề phỏng vấn có bấm giờ.
 - **5 phòng thí nghiệm**: tính số máy, cộng dồn số 9, sửa JWT, SQL injection, chữ ký webhook. JWT và HMAC dùng mật mã thật của trình duyệt.
 - **Nút Tiệm / Kỹ thuật**: đổi mọi nhãn giữa tên trong câu chuyện và thuật ngữ trong nghề.
-- **Từ điển** tìm được không dấu, **sổ tay** tải về dạng Markdown, và liên kết chia sẻ đúng cấu hình đang chạy.
+- **Tìm nhanh** bằng Ctrl K, từ điển 115 thuật ngữ tìm được không dấu, sổ tay tải về dạng Markdown, 12 dấu mộc, và liên kết chia sẻ đúng cấu hình đang chạy.
+- **Lưu tiến độ ra tệp** để mang sang máy khác.
 - Giao diện sáng và tối, dùng được bằng bàn phím và trên điện thoại. Máy không có WebGL vẫn học được bằng danh sách.
 
 | Ban đêm trên phố                                 | Phòng thí nghiệm SQL                                       |
 | ------------------------------------------------ | ---------------------------------------------------------- |
 | ![Phố ban đêm](docs/screenshots/pho-ban-dem.png) | ![Phòng thí nghiệm](docs/screenshots/phong-thi-nghiem.png) |
 
-## Chạy thử
+| Xưởng, thử tải tới khi gãy           | Ca trực, soi một khách                   |
+| ------------------------------------ | ---------------------------------------- |
+| ![Xưởng](docs/screenshots/xuong.png) | ![Ca trực](docs/screenshots/ca-truc.png) |
+
+## Cài thành app
+
+App chạy hoàn toàn không cần mạng. Cách cài và cách qua cảnh báo lần đầu mở: [docs/cai-dat.md](docs/cai-dat.md).
+
+Tự đóng gói từ mã nguồn:
+
+```bash
+npm run app        # mở thử, không đóng gói
+npm run app:mac    # release/Loafstack-<bản>-mac-arm64.dmg và -mac-x64.dmg
+npm run app:win    # release/Loafstack-<bản>-windows-setup.exe
+```
+
+Đóng gói bản Windows làm được ngay trên máy Mac.
+
+## Chạy trong trình duyệt
 
 Cần Node.js 22.12 trở lên.
 
@@ -41,6 +64,9 @@ npm run dev        # http://localhost:5190
 | Phím cách | Dừng hoặc chạy tiếp      |
 | R         | Dọn sạch khách, chạy lại |
 | C         | Đưa góc nhìn về ban đầu  |
+| I         | Mở ngăn Soi              |
+| Ctrl K    | Tìm nhanh                |
+| ?         | Xem mọi phím tắt         |
 | Esc       | Đóng thẻ thông tin       |
 
 ## Những điều nên biết
@@ -48,7 +74,8 @@ npm run dev        # http://localhost:5190
 - Con số trong mô phỏng được thu nhỏ và quay chậm khoảng 10 lần so với máy chủ thật để mắt theo kịp. Chúng cho thấy quy luật, không thay cho việc đo trên hệ thống của bạn.
 - Bước "Giảng lại" chỉ dò xem bài viết có nhắc tới các ý chính hay chưa. Nó không hiểu nội dung và không chấm đúng sai.
 - Phòng thí nghiệm SQL mô phỏng vài dạng câu lệnh, không có cơ sở dữ liệu thật.
-- Tiến độ và ghi chép nằm trong `localStorage` của trình duyệt. Xoá dữ liệu trình duyệt là mất.
+- Tiến độ và ghi chép chỉ nằm trên máy đang dùng (`localStorage`). Bản web và bản app giữ riêng; muốn chuyển thì lưu ra tệp trong Sổ tay.
+- App chưa ký bằng chứng chỉ trả phí của Apple hay Microsoft, nên lần đầu mở máy sẽ cảnh báo.
 
 ## Thêm một bài mới
 
@@ -61,9 +88,14 @@ Mỗi nhiệm vụ phải kèm một lời giải `demo`. Bộ kiểm thử ch�
 ```bash
 npm test              # mô phỏng, lời giải từng nhiệm vụ, nội dung
 npm run test:e2e      # trình duyệt thật, kèm quét khả năng tiếp cận
+npm run test:app      # mở app thật, có hiện cửa sổ
 npm run lint
 npm run screenshots   # chụp lại ảnh trong docs/screenshots
 npm run brand         # vẽ lại biểu tượng và ảnh bìa
 ```
 
 Lần đầu chạy kiểm thử trình duyệt cần `npx playwright install chromium`.
+
+## Phát hành
+
+Quy trình `.github/workflows/release.yml` chỉ chạy khi có người đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Nó kiểm thử rồi đóng gói trên máy Mac và máy Windows thật; nếu chạy từ tag thì tạo sẵn một bản nháp trong mục Releases để xem lại trước khi công bố.
