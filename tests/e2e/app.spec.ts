@@ -320,6 +320,21 @@ test('thực hành: từ trang chung tới từng chỗ và quay lại', async (
   }
 });
 
+test.describe('điện thoại nhỏ', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+  test('thanh điều khiển nằm trọn trong màn hình, nút đủ to để chạm', async ({ page }) => {
+    await page.goto('/#/bai/them-xe');
+    await expect(page.locator('.bar')).toBeVisible();
+    // Neither browser says "coarse pointer" here, so ask for the touch sizes by hand.
+    await page.addStyleTag({ content: '.icon-button,.speed button{min-width:44px!important;height:44px!important}' });
+    const bar = (await page.locator('.bar').boundingBox())!;
+    expect(bar.x + bar.width).toBeLessThanOrEqual(360);
+    const nav = page.getByRole('navigation', { name: 'Chính' }).getByRole('link');
+    await expect(nav).toHaveCount(4);
+    for (const link of await nav.all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+});
+
 test('nhãn trong cảnh đông không đè nhau', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?debug#/xuong/tram-trieu');

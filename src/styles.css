@@ -2914,8 +2914,13 @@ dialog::backdrop {
   }
 }
 @media (max-width: 560px) {
-  .bar .segments {
+  /* What is left has to fit a 360px phone with full-size buttons. */
+  .bar .segments,
+  .speed button:last-child {
     display: none;
+  }
+  .bar {
+    gap: 0;
   }
   .terms-wide > div {
     grid-template-columns: 1fr;
