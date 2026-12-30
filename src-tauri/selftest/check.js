@@ -1,6 +1,8 @@
 // Runs inside the real window of a build made with `--features selftest`; see scripts/selftest.mjs.
 (async () => {
-  if (window.top !== window) return;
+  // WebView2 says "finished" once more after a navigation the app refused, and runs this again.
+  if (window.top !== window || window.selftest) return;
+  window.selftest = true;
   const out = {};
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (f, ms = 15000) => {
@@ -74,5 +76,5 @@
   } catch (e) {
     out.error = String(e?.message ?? e);
   }
-  await invoke('selftest_done', { report: JSON.stringify(out) });
+  await invoke('selftest_done', { report: out });
 })();

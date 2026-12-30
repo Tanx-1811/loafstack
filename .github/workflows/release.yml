@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     strategy:
+      # One failing machine should not hide what the other has to say.
+      fail-fast: false
       matrix:
         include:
           - { os: macos-latest, target: mac }

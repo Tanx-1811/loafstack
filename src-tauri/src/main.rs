@@ -8,8 +8,8 @@ mod store;
 
 use std::{path::PathBuf, sync::Mutex};
 use tauri::{
-    webview::PageLoadEvent, AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder,
+    webview::{NewWindowResponse, PageLoadEvent},
+    AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_dialog::DialogExt;
@@ -51,9 +51,15 @@ async fn save_file(app: AppHandle, name: String, text: String) -> Result<bool, S
         .map_err(|e| e.to_string())
 }
 
+/// How many times the page asked for another window and was told no.
+#[cfg(feature = "selftest")]
+static REFUSED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 #[cfg(feature = "selftest")]
 #[tauri::command]
-fn selftest_done(app: AppHandle, report: String) {
+fn selftest_done(app: AppHandle, mut report: serde_json::Value) {
+    report["refusedWindows"] = REFUSED.load(std::sync::atomic::Ordering::Relaxed).into();
+    let report = report.to_string();
     if let Some(file) = std::env::var_os("LOAFSTACK_SELFTEST") {
         let _ = std::fs::write(file, report);
     }
@@ -137,6 +143,12 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
             url.scheme() == "tauri"
                 || url.host_str() == Some("tauri.localhost")
                 || (cfg!(debug_assertions) && url.host_str() == Some("localhost"))
+        })
+        // Left alone, Windows would open a second, bare browser window.
+        .on_new_window(|_url, _features| {
+            #[cfg(feature = "selftest")]
+            REFUSED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            NewWindowResponse::Deny
         })
         .on_page_load(|win, load| {
             if load.event() != PageLoadEvent::Finished {
