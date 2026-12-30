@@ -36,10 +36,14 @@ export function useLook(dark: boolean): void {
     const vars = tokens(look, dark);
     for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--paper']!);
-    localStorage.setItem(
-      'loafstack:look',
-      JSON.stringify({ light: cssOf(tokens(look, false)), dark: cssOf(tokens(look, true)) }),
-    );
+    try {
+      localStorage.setItem(
+        'loafstack:look',
+        JSON.stringify({ light: cssOf(tokens(look, false)), dark: cssOf(tokens(look, true)) }),
+      );
+    } catch {
+      // No storage: the page only shows its first colours a moment later.
+    }
   }, [look, dark]);
 }
 

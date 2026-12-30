@@ -459,7 +459,7 @@ textarea {
 /* ---- Panel on the left, street on the right ---- */
 .split {
   display: grid;
-  grid-template-columns: clamp(380px, 33vw, 460px) minmax(0, 1fr);
+  grid-template-columns: clamp(22.4rem, 33vw, 27rem) minmax(0, 1fr);
   height: calc(100dvh - var(--header));
 }
 .panel {
@@ -1782,7 +1782,7 @@ button.tag:hover {
 }
 .ways > div {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 9.4rem 1fr;
   align-items: center;
   gap: 20px;
   padding: 11px 0;
@@ -1794,7 +1794,7 @@ button.tag:hover {
   font-weight: 600;
 }
 .ways .meter {
-  grid-template-columns: minmax(60px, 1fr) 72px;
+  grid-template-columns: minmax(60px, 1fr) 4.6rem;
 }
 .filters {
   display: grid;
