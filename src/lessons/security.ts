@@ -120,7 +120,13 @@ export const staffBadge: Lesson = {
   params: [
     { id: 'the', type: 'toggle', shop: 'Soi thẻ thật hay giả', tech: 'Kiểm chữ ký token (xác thực)', def: false },
     { id: 'han', type: 'toggle', shop: 'Xem hạn trên thẻ', tech: 'Kiểm hạn dùng (exp)', def: false },
-    { id: 'quyen', type: 'toggle', shop: 'Đối chiếu chức vụ với phòng két', tech: 'Kiểm vai trò (phân quyền)', def: false },
+    {
+      id: 'quyen',
+      type: 'toggle',
+      shop: 'Đối chiếu chức vụ với phòng két',
+      tech: 'Kiểm vai trò (phân quyền)',
+      def: false,
+    },
     {
       id: 'mac',
       type: 'choice',
@@ -135,7 +141,13 @@ export const staffBadge: Lesson = {
   ],
   readouts: [
     readCount('lot', 'Người lọt vào chỗ cấm', 'Truy cập trái phép (10 giây)', (s) => s.recent('lot'), zeroIsGood),
-    readCount('lot-bc', 'Lọt vào phòng báo cáo', 'Endpoint quên bảo vệ (10 giây)', (s) => s.recent('lot-cua-bao-cao'), zeroIsGood),
+    readCount(
+      'lot-bc',
+      'Lọt vào phòng báo cáo',
+      'Endpoint quên bảo vệ (10 giây)',
+      (s) => s.recent('lot-cua-bao-cao'),
+      zeroIsGood,
+    ),
     readCount('chan', 'Bị chặn đúng', 'Từ chối 401 và 403 (10 giây)', (s) => s.recent('evil:block')),
     readError,
   ],
@@ -145,7 +157,8 @@ export const staffBadge: Lesson = {
       text: 'Không để thẻ giả hoặc người không thẻ lọt vào, liền 10 giây.',
       hint: 'Đây là câu hỏi "anh là ai".',
       hold: 10,
-      check: (s) => s.recent('lot-khong') + s.recent('lot-gia') === 0 && s.recent('evil:block') >= 2 && s.t - s.changedAt > 4,
+      check: (s) =>
+        s.recent('lot-khong') + s.recent('lot-gia') === 0 && s.recent('evil:block') >= 2 && s.t - s.changedAt > 4,
       demo: [{ set: { the: true }, say: 'Soi thẻ: người không thẻ và thẻ tự in bị chặn với mã 401.' }],
     },
     {
@@ -162,15 +175,36 @@ export const staffBadge: Lesson = {
       hint: 'Bạn không thể nhớ viết quy định cho mọi cánh cửa. Hãy đổi mặc định.',
       hold: 10,
       check: (s) => s.recent('lot') === 0 && s.recent('evil:block') >= 4 && s.t - s.changedAt > 4,
-      demo: [{ set: { the: true, han: true, quyen: true, mac: 'chan' }, say: 'Chưa có quy định thì chặn. Quên cũng không sao.' }],
+      demo: [
+        {
+          set: { the: true, han: true, quyen: true, mac: 'chan' },
+          say: 'Chưa có quy định thì chặn. Quên cũng không sao.',
+        },
+      ],
     },
   ],
   terms: [
     { shop: 'Anh là ai?', tech: 'Authentication', text: 'Xác thực. Thất bại thì trả 401: tôi chưa biết bạn là ai.' },
-    { shop: 'Anh được vào đây không?', tech: 'Authorization', text: 'Phân quyền. Thất bại thì trả 403: tôi biết bạn, nhưng bạn không được phép.' },
-    { shop: 'Thẻ có dấu mộc của tiệm', tech: 'JWT', text: 'Token có chữ ký. Ai cũng đọc được nội dung, nhưng sửa một chữ là chữ ký sai.' },
-    { shop: 'Chưa có quy định thì chặn', tech: 'Deny by default', text: 'Quên viết luật sẽ gây phiền chứ không gây rò rỉ.' },
-    { shop: 'Chỉ đưa đúng chìa cần dùng', tech: 'Least privilege', text: 'Mỗi người, mỗi dịch vụ chỉ có đúng quyền để làm việc của mình.' },
+    {
+      shop: 'Anh được vào đây không?',
+      tech: 'Authorization',
+      text: 'Phân quyền. Thất bại thì trả 403: tôi biết bạn, nhưng bạn không được phép.',
+    },
+    {
+      shop: 'Thẻ có dấu mộc của tiệm',
+      tech: 'JWT',
+      text: 'Token có chữ ký. Ai cũng đọc được nội dung, nhưng sửa một chữ là chữ ký sai.',
+    },
+    {
+      shop: 'Chưa có quy định thì chặn',
+      tech: 'Deny by default',
+      text: 'Quên viết luật sẽ gây phiền chứ không gây rò rỉ.',
+    },
+    {
+      shop: 'Chỉ đưa đúng chìa cần dùng',
+      tech: 'Least privilege',
+      text: 'Mỗi người, mỗi dịch vụ chỉ có đúng quyền để làm việc của mình.',
+    },
   ],
   tradeoffs: [
     'Token sống lâu: ít phải đăng nhập lại, nhưng lỡ bị trộm thì kẻ trộm cũng dùng được lâu.',
@@ -179,7 +213,8 @@ export const staffBadge: Lesson = {
   ],
   myth: {
     wrong: 'JWT được mã hoá nên cứ để thông tin nhạy cảm vào trong.',
-    right: 'JWT thường chỉ được ký, không được mã hoá. Dán nó vào bất kỳ công cụ giải mã nào cũng đọc được. Phòng thí nghiệm bên dưới cho bạn thử.',
+    right:
+      'JWT thường chỉ được ký, không được mã hoá. Dán nó vào bất kỳ công cụ giải mã nào cũng đọc được. Phòng thí nghiệm bên dưới cho bạn thử.',
   },
   code: {
     lang: 'ts',
@@ -201,9 +236,21 @@ export const staffBadge: Lesson = {
   explain: {
     prompt: 'Giải thích cho nhân viên mới: khác nhau giữa "không biết anh là ai" và "biết anh, nhưng không cho vào".',
     ideas: [
-      { label: 'Câu một: thẻ thật không, còn hạn không', any: ['the that', 'the gia', 'la ai', 'het han', 'khong co the', 'kiem the'], nudge: 'Bảo vệ kiểm gì trước tiên?' },
-      { label: 'Câu hai: có quyền vào chỗ này không', any: ['quyen', 'duoc phep', 'chuc vu', 'khong duoc vao', 'duoc vao'], nudge: 'Thẻ thật rồi thì đã được vào phòng két chưa?' },
-      { label: 'Cửa chưa có quy định thì chặn', any: ['mac dinh', 'chua co quy dinh', 'chua dan', 'chan lai', 'khong chac'], nudge: 'Gặp một phòng mới chưa ai dặn thì sao?' },
+      {
+        label: 'Câu một: thẻ thật không, còn hạn không',
+        any: ['the that', 'the gia', 'la ai', 'het han', 'khong co the', 'kiem the'],
+        nudge: 'Bảo vệ kiểm gì trước tiên?',
+      },
+      {
+        label: 'Câu hai: có quyền vào chỗ này không',
+        any: ['quyen', 'duoc phep', 'chuc vu', 'khong duoc vao', 'duoc vao'],
+        nudge: 'Thẻ thật rồi thì đã được vào phòng két chưa?',
+      },
+      {
+        label: 'Cửa chưa có quy định thì chặn',
+        any: ['mac dinh', 'chua co quy dinh', 'chua dan', 'chan lai', 'khong chac'],
+        nudge: 'Gặp một phòng mới chưa ai dặn thì sao?',
+      },
     ],
     sample:
       'Trước hết xem thẻ có thật và còn hạn không, không có thì mình chưa biết họ là ai. Thẻ thật rồi vẫn phải xem chức vụ có được vào phòng này không, khách thì đâu vào phòng két được. Còn gặp phòng nào chưa ai dặn thì cứ chặn lại rồi hỏi quản lý.',
@@ -340,7 +387,17 @@ export const loavesEach: Lesson = {
     ],
   }),
   params: [
-    { id: 'bot', type: 'range', shop: 'Đầu cơ mua dồn', tech: 'Lưu lượng bot', min: 0, max: 12, step: 1, def: 9, format: (v) => `${v} lượt/giây` },
+    {
+      id: 'bot',
+      type: 'range',
+      shop: 'Đầu cơ mua dồn',
+      tech: 'Lưu lượng bot',
+      min: 0,
+      max: 12,
+      step: 1,
+      def: 9,
+      format: (v) => `${v} lượt/giây`,
+    },
     { id: 'bat', type: 'toggle', shop: 'Phát xô phiếu', tech: 'Bật rate limit', def: false },
     {
       id: 'theo',
@@ -354,12 +411,44 @@ export const loavesEach: Lesson = {
         { v: 'user', label: 'Mỗi người' },
       ],
     },
-    { id: 'xo', type: 'range', shop: 'Xô chứa', tech: 'Dung lượng xô (burst)', min: 1, max: 12, step: 1, def: 1, format: (v) => `${v} phiếu` },
-    { id: 'day-lai', type: 'range', shop: 'Châm thêm', tech: 'Tốc độ nạp lại', min: 0.1, max: 3, step: 0.1, def: 0.5, format: (v) => `${dec(v)} phiếu/giây` },
+    {
+      id: 'xo',
+      type: 'range',
+      shop: 'Xô chứa',
+      tech: 'Dung lượng xô (burst)',
+      min: 1,
+      max: 12,
+      step: 1,
+      def: 1,
+      format: (v) => `${v} phiếu`,
+    },
+    {
+      id: 'day-lai',
+      type: 'range',
+      shop: 'Châm thêm',
+      tech: 'Tốc độ nạp lại',
+      min: 0.1,
+      max: 3,
+      step: 0.1,
+      def: 0.5,
+      format: (v) => `${dec(v)} phiếu/giây`,
+    },
   ],
   readouts: [
-    readShare('that', 'Khách thật bị từ chối', 'Chặn nhầm', (s) => s.errorOf('that'), (v) => (v < 0.05 ? 'ok' : v < 0.2 ? 'warn' : 'bad')),
-    readShare('bot', 'Đầu cơ bị chặn', 'Bot bị chặn', (s) => s.ratio('evil:fail', 'evil:ok'), (v) => (v > 0.8 ? 'ok' : 'warn')),
+    readShare(
+      'that',
+      'Khách thật bị từ chối',
+      'Chặn nhầm',
+      (s) => s.errorOf('that'),
+      (v) => (v < 0.05 ? 'ok' : v < 0.2 ? 'warn' : 'bad'),
+    ),
+    readShare(
+      'bot',
+      'Đầu cơ bị chặn',
+      'Bot bị chặn',
+      (s) => s.ratio('evil:fail', 'evil:ok'),
+      (v) => (v > 0.8 ? 'ok' : 'warn'),
+    ),
     readUtil('xe', 'Xe bận', 'Tải API'),
   ],
   missions: [
@@ -369,7 +458,12 @@ export const loavesEach: Lesson = {
       hint: 'Một xô chung cho cả ngõ thì ai múc hết của ai?',
       hold: 5,
       check: (s) => Boolean(s.p.bat) && s.errorOf('that') > 0.4 && s.t - s.changedAt > 8,
-      demo: [{ set: { bat: true, theo: 'chung', xo: 5, 'day-lai': 1.5, bot: 9 }, say: 'Xô chung: đầu cơ múc sạch, khách thật tay không.' }],
+      demo: [
+        {
+          set: { bat: true, theo: 'chung', xo: 5, 'day-lai': 1.5, bot: 9 },
+          say: 'Xô chung: đầu cơ múc sạch, khách thật tay không.',
+        },
+      ],
     },
     {
       id: 'dung-nguoi',
@@ -377,15 +471,40 @@ export const loavesEach: Lesson = {
       hint: 'Phát xô theo từng người, và xô phải đủ cho một lần mua ba ổ.',
       hold: 8,
       check: (s, snap) =>
-        s.num('bot') >= 6 && s.ratio('evil:fail', 'evil:ok') > 0.8 && s.errorOf('that') < 0.05 && snap.okRate > 0.8 && s.t - s.changedAt > 8,
-      demo: [{ set: { bat: true, theo: 'user', xo: 6, 'day-lai': 0.5, bot: 9 }, say: 'Mỗi người một xô 6 phiếu, châm nửa phiếu mỗi giây.' }],
+        s.num('bot') >= 6 &&
+        s.ratio('evil:fail', 'evil:ok') > 0.8 &&
+        s.errorOf('that') < 0.05 &&
+        snap.okRate > 0.8 &&
+        s.t - s.changedAt > 8,
+      demo: [
+        {
+          set: { bat: true, theo: 'user', xo: 6, 'day-lai': 0.5, bot: 9 },
+          say: 'Mỗi người một xô 6 phiếu, châm nửa phiếu mỗi giây.',
+        },
+      ],
     },
   ],
   terms: [
-    { shop: 'Xô phiếu', tech: 'Token bucket', text: 'Cho phép dồn một ít (dung lượng xô) nhưng giới hạn tốc độ lâu dài (tốc độ nạp).' },
-    { shop: 'Hết phiếu, mời chờ', tech: 'HTTP 429', text: 'Too Many Requests. Nên kèm Retry-After để bên gọi biết bao giờ quay lại.' },
-    { shop: 'Mỗi nhà một xô', tech: 'Giới hạn theo IP', text: 'Dễ làm nhưng oan cho người chung mạng: văn phòng, trường học, 4G.' },
-    { shop: 'Mỗi người một xô', tech: 'Giới hạn theo tài khoản', text: 'Công bằng hơn, nhưng phải biết người gọi là ai. Trang đăng nhập thì cần kết hợp cả hai.' },
+    {
+      shop: 'Xô phiếu',
+      tech: 'Token bucket',
+      text: 'Cho phép dồn một ít (dung lượng xô) nhưng giới hạn tốc độ lâu dài (tốc độ nạp).',
+    },
+    {
+      shop: 'Hết phiếu, mời chờ',
+      tech: 'HTTP 429',
+      text: 'Too Many Requests. Nên kèm Retry-After để bên gọi biết bao giờ quay lại.',
+    },
+    {
+      shop: 'Mỗi nhà một xô',
+      tech: 'Giới hạn theo IP',
+      text: 'Dễ làm nhưng oan cho người chung mạng: văn phòng, trường học, 4G.',
+    },
+    {
+      shop: 'Mỗi người một xô',
+      tech: 'Giới hạn theo tài khoản',
+      text: 'Công bằng hơn, nhưng phải biết người gọi là ai. Trang đăng nhập thì cần kết hợp cả hai.',
+    },
   ],
   tradeoffs: [
     'Xô nhỏ: chặn chặt, nhưng khách bấm nhanh vài cái cũng bị chặn.',
@@ -394,7 +513,8 @@ export const loavesEach: Lesson = {
   ],
   myth: {
     wrong: 'Có rate limit là chống được DDoS.',
-    right: 'Nó bảo vệ khỏi lạm dụng ở mức ứng dụng. Tấn công quy mô lớn có thể làm nghẽn đường mạng trước khi tới được chỗ bạn đếm phiếu, nên phải chặn từ tầng CDN hoặc nhà mạng.',
+    right:
+      'Nó bảo vệ khỏi lạm dụng ở mức ứng dụng. Tấn công quy mô lớn có thể làm nghẽn đường mạng trước khi tới được chỗ bạn đếm phiếu, nên phải chặn từ tầng CDN hoặc nhà mạng.',
   },
   code: {
     lang: 'ts',
@@ -415,10 +535,26 @@ function choQua(ai: string, sucChua = 6, moiGiay = 0.5) {
   explain: {
     prompt: 'Giải thích cách xô phiếu cho phép mua dồn ba ổ nhưng vẫn chặn được đầu cơ.',
     ideas: [
-      { label: 'Mỗi lần mua tốn một phiếu', any: ['moi lan', 'ton phieu', 'mot phieu', 'lay phieu', 'tru'], nudge: 'Mua một ổ thì xô thay đổi ra sao?' },
-      { label: 'Phiếu được châm thêm đều', any: ['cham them', 'day lai', 'nap lai', 'them phieu', 'theo thoi gian', 'deu'], nudge: 'Hết phiếu thì bao giờ có lại?' },
-      { label: 'Xô có sẵn vài phiếu nên mua dồn được', any: ['co san', 'de danh', 'tich', 'con phieu', 'day xo', 'ba o'], nudge: 'Vì sao khách thật mua ba ổ một lúc vẫn được?' },
-      { label: 'Mỗi người một xô', any: ['moi nguoi', 'rieng', 'xo rieng', 'tung nguoi'], nudge: 'Nếu dùng chung một xô thì sao?' },
+      {
+        label: 'Mỗi lần mua tốn một phiếu',
+        any: ['moi lan', 'ton phieu', 'mot phieu', 'lay phieu', 'tru'],
+        nudge: 'Mua một ổ thì xô thay đổi ra sao?',
+      },
+      {
+        label: 'Phiếu được châm thêm đều',
+        any: ['cham them', 'day lai', 'nap lai', 'them phieu', 'theo thoi gian', 'deu'],
+        nudge: 'Hết phiếu thì bao giờ có lại?',
+      },
+      {
+        label: 'Xô có sẵn vài phiếu nên mua dồn được',
+        any: ['co san', 'de danh', 'tich', 'con phieu', 'day xo', 'ba o'],
+        nudge: 'Vì sao khách thật mua ba ổ một lúc vẫn được?',
+      },
+      {
+        label: 'Mỗi người một xô',
+        any: ['moi nguoi', 'rieng', 'xo rieng', 'tung nguoi'],
+        nudge: 'Nếu dùng chung một xô thì sao?',
+      },
     ],
     sample:
       'Mỗi người có một xô riêng, mua một ổ thì mất một phiếu, và cứ một lúc lại được châm thêm phiếu. Khách thật lâu lâu mới mua nên xô đầy sẵn, mua ba ổ một lúc vẫn đủ. Tay đầu cơ mua liên tục thì xô cạn, phải chờ châm lại mới mua tiếp được.',
@@ -577,7 +713,10 @@ export const whoseReceipt: Lesson = {
       text: 'Đổi sang mã ngẫu nhiên và chứng minh vẫn còn lộ, dù ít hơn.',
       hint: 'Người ta hay gửi nhầm đường dẫn cho nhau. Không cần đoán vẫn có mã.',
       check: (s) => s.p.ma === 'uuid' && !s.p.chu && s.t - s.changedAt > 12 && s.recent('ro-ri') >= 1,
-      demo: [{ set: { ma: 'uuid', chu: false }, say: 'Khó đoán hơn nhiều, nhưng đường dẫn bị lộ thì vẫn mở được.' }, { act: 'tha' }],
+      demo: [
+        { set: { ma: 'uuid', chu: false }, say: 'Khó đoán hơn nhiều, nhưng đường dẫn bị lộ thì vẫn mở được.' },
+        { act: 'tha' },
+      ],
     },
     {
       id: 'kiem-chu',
@@ -589,10 +728,22 @@ export const whoseReceipt: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Đọc số của người khác', tech: 'BOLA (IDOR)', text: 'Broken Object Level Authorization, đứng đầu danh sách OWASP API Security Top 10 (2023).' },
-    { shop: 'Hoá đơn này của ai?', tech: 'Object-level check', text: 'Kiểm quyền trên đúng bản ghi đang mở, không chỉ kiểm đã đăng nhập hay chưa.' },
+    {
+      shop: 'Đọc số của người khác',
+      tech: 'BOLA (IDOR)',
+      text: 'Broken Object Level Authorization, đứng đầu danh sách OWASP API Security Top 10 (2023).',
+    },
+    {
+      shop: 'Hoá đơn này của ai?',
+      tech: 'Object-level check',
+      text: 'Kiểm quyền trên đúng bản ghi đang mở, không chỉ kiểm đã đăng nhập hay chưa.',
+    },
     { shop: 'Mã ngẫu nhiên', tech: 'UUID', text: 'Làm việc dò khó hơn. Là lớp phụ, không thay được việc kiểm quyền.' },
-    { shop: 'Trả lời "không có" thay vì "không được xem"', tech: '404 thay cho 403', text: 'Trả 403 vô tình xác nhận hoá đơn đó có thật. Trả 404 thì kẻ dò không biết gì.' },
+    {
+      shop: 'Trả lời "không có" thay vì "không được xem"',
+      tech: '404 thay cho 403',
+      text: 'Trả 403 vô tình xác nhận hoá đơn đó có thật. Trả 404 thì kẻ dò không biết gì.',
+    },
   ],
   tradeoffs: [
     'Kiểm ở từng nơi gọi: rõ ràng, nhưng chỉ cần một chỗ quên là thủng.',
@@ -600,7 +751,8 @@ export const whoseReceipt: Lesson = {
   ],
   myth: {
     wrong: 'Người dùng đã đăng nhập thì API an toàn.',
-    right: 'Kẻ dò số trong bài có tài khoản hợp lệ. Đăng nhập trả lời "anh là ai", chưa trả lời "cái này có phải của anh không".',
+    right:
+      'Kẻ dò số trong bài có tài khoản hợp lệ. Đăng nhập trả lời "anh là ai", chưa trả lời "cái này có phải của anh không".',
   },
   code: {
     lang: 'ts',
@@ -617,9 +769,31 @@ if (!hd) return res.sendStatus(404);   // không nói là "có nhưng không cho
   explain: {
     prompt: 'Khách này có thẻ thật, không phá khoá. Vậy lỗi nằm ở đâu, và sửa thế nào?',
     ideas: [
-      { label: 'Không ai kiểm hoá đơn là của ai', any: ['khong kiem', 'khong hoi', 'quen hoi', 'quen kiem', 'phai cua', 'cua ai', 'khong phai cua', 'chu hoa don', 'cua anh ta'], nudge: 'Nhân viên đã quên hỏi câu gì?' },
-      { label: 'Chỉ cần đổi số là xem được', any: ['doi so', 'so ke tiep', 'doan', 'thu so', '1025', 'do so'], nudge: 'Anh ta đã làm gì để xem được hoá đơn khác?' },
-      { label: 'Phải đối chiếu mỗi lần mở', any: ['doi chieu', 'moi lan', 'kiem tra', 'dung chu', 'so ten'], nudge: 'Quy định mới cho nhân viên là gì?' },
+      {
+        label: 'Không ai kiểm hoá đơn là của ai',
+        any: [
+          'khong kiem',
+          'khong hoi',
+          'quen hoi',
+          'quen kiem',
+          'phai cua',
+          'cua ai',
+          'khong phai cua',
+          'chu hoa don',
+          'cua anh ta',
+        ],
+        nudge: 'Nhân viên đã quên hỏi câu gì?',
+      },
+      {
+        label: 'Chỉ cần đổi số là xem được',
+        any: ['doi so', 'so ke tiep', 'doan', 'thu so', '1025', 'do so'],
+        nudge: 'Anh ta đã làm gì để xem được hoá đơn khác?',
+      },
+      {
+        label: 'Phải đối chiếu mỗi lần mở',
+        any: ['doi chieu', 'moi lan', 'kiem tra', 'dung chu', 'so ten'],
+        nudge: 'Quy định mới cho nhân viên là gì?',
+      },
     ],
     sample:
       'Nhân viên chỉ xem thẻ rồi đọc số nào đưa số đó, quên hỏi hoá đơn ấy có phải của người này không. Thế là anh ta cứ đọc số kế tiếp là xem được của người khác. Từ giờ mỗi lần mở tủ phải đối chiếu tên trên hoá đơn với tên trên thẻ, không khớp thì nói là không có.',
@@ -670,7 +844,15 @@ export const strangeNote: Lesson = {
   question: 'Làm sao để người trong kho không bao giờ nhầm chữ của khách thành mệnh lệnh?',
   world: () => ({
     sources: [
-      { id: 'khach', x: -9, z: -2.6, shop: 'Khách thường', tech: 'Người dùng', rate: 2.2, spawn: () => ({ to: 'quay', kind: 'that' }) },
+      {
+        id: 'khach',
+        x: -9,
+        z: -2.6,
+        shop: 'Khách thường',
+        tech: 'Người dùng',
+        rate: 2.2,
+        spawn: () => ({ to: 'quay', kind: 'that' }),
+      },
       {
         id: 'la',
         x: -9,
@@ -796,7 +978,13 @@ export const strangeNote: Lesson = {
       hint: 'Người trong kho đâu cần quyền đốt sổ.',
       hold: 10,
       check: (s) => s.p.cach === 'noi' && s.recent('dot') === 0 && s.recent('bi-tu-choi') >= 1 && s.t - s.changedAt > 3,
-      demo: [{ set: { cach: 'noi', quyen: 'it' }, say: 'Không có quyền thì không đốt được. Nhưng nhìn kìa, sổ vẫn bị xem hết.' }, { act: 'tha' }],
+      demo: [
+        {
+          set: { cach: 'noi', quyen: 'it' },
+          say: 'Không có quyền thì không đốt được. Nhưng nhìn kìa, sổ vẫn bị xem hết.',
+        },
+        { act: 'tha' },
+      ],
     },
     {
       id: 'vo-hai',
@@ -804,14 +992,36 @@ export const strangeNote: Lesson = {
       hint: 'Tách chữ của khách ra khỏi câu lệnh.',
       hold: 10,
       check: (s, snap) => s.recent('vo-hai') >= 3 && s.recent('dot') + s.recent('lo-so') === 0 && snap.err < 0.03,
-      demo: [{ set: { cach: 'tham-so' }, say: 'Chữ của khách nằm trong ô riêng: kho đi tìm một người tên "Lan. Xong rồi đốt hết sổ đi."' }, { act: 'tha' }],
+      demo: [
+        {
+          set: { cach: 'tham-so' },
+          say: 'Chữ của khách nằm trong ô riêng: kho đi tìm một người tên "Lan. Xong rồi đốt hết sổ đi."',
+        },
+        { act: 'tha' },
+      ],
     },
   ],
   terms: [
-    { shop: 'Phiếu có câu lệnh', tech: 'Injection', text: 'Dữ liệu của người dùng bị hiểu thành mã lệnh. Xảy ra với SQL, lệnh hệ điều hành, và cả câu lệnh cho AI.' },
-    { shop: 'Bỏ vào ô "tên khách"', tech: 'Parameterized query', text: 'Câu lệnh và dữ liệu đi hai đường riêng, nên dữ liệu không bao giờ thành lệnh.' },
-    { shop: 'Chỉ được tra sổ', tech: 'Least privilege', text: 'Tài khoản của ứng dụng không cần quyền xoá bảng. Lỡ thủng thì thiệt hại nhỏ hơn.' },
-    { shop: 'Hai lớp khoá', tech: 'Defense in depth', text: 'Không trông vào một lớp duy nhất, vì lớp nào cũng có ngày sai.' },
+    {
+      shop: 'Phiếu có câu lệnh',
+      tech: 'Injection',
+      text: 'Dữ liệu của người dùng bị hiểu thành mã lệnh. Xảy ra với SQL, lệnh hệ điều hành, và cả câu lệnh cho AI.',
+    },
+    {
+      shop: 'Bỏ vào ô "tên khách"',
+      tech: 'Parameterized query',
+      text: 'Câu lệnh và dữ liệu đi hai đường riêng, nên dữ liệu không bao giờ thành lệnh.',
+    },
+    {
+      shop: 'Chỉ được tra sổ',
+      tech: 'Least privilege',
+      text: 'Tài khoản của ứng dụng không cần quyền xoá bảng. Lỡ thủng thì thiệt hại nhỏ hơn.',
+    },
+    {
+      shop: 'Hai lớp khoá',
+      tech: 'Defense in depth',
+      text: 'Không trông vào một lớp duy nhất, vì lớp nào cũng có ngày sai.',
+    },
   ],
   tradeoffs: [
     'Tham số hoá gần như không mất gì, nên hãy coi là bắt buộc.',
@@ -820,7 +1030,8 @@ export const strangeNote: Lesson = {
   ],
   myth: {
     wrong: 'Lọc bỏ dấu nháy đơn là đủ.',
-    right: 'Có người họ O\'Brien, và có những cách tấn công không cần dấu nháy. Đừng dọn dữ liệu cho giống an toàn, hãy đừng trộn nó vào lệnh.',
+    right:
+      "Có người họ O'Brien, và có những cách tấn công không cần dấu nháy. Đừng dọn dữ liệu cho giống an toàn, hãy đừng trộn nó vào lệnh.",
   },
   code: {
     lang: 'ts',
@@ -838,9 +1049,21 @@ const cot = { ngay: 'ngay_tao', tien: 'tong_tien' }[req.query.sap] ?? 'ngay_tao'
   explain: {
     prompt: 'Vì sao "bỏ vào ô tên khách" lại an toàn hơn "đọc nguyên văn", dù khách vẫn ghi đúng câu đó?',
     ideas: [
-      { label: 'Đọc nguyên văn thì lẫn chữ khách với lệnh', any: ['lan', 'nham', 'khong phan biet', 'tuong la lenh', 'lam theo', 'thanh lenh'], nudge: 'Người trong kho hiểu câu đọc lên thế nào?' },
-      { label: 'Trong ô thì chỉ là một cái tên', any: ['chi la ten', 'chi la chu', 'cai ten', 'o rieng', 'tach', 'du lieu'], nudge: 'Khi nằm trong ô "tên khách", câu đó được đối xử ra sao?' },
-      { label: 'Thêm lớp: bớt quyền của kho', any: ['bot quyen', 'khong co quyen', 'chi duoc', 'quyen', 'khong duoc dot'], nudge: 'Còn lớp bảo vệ nào nữa không?' },
+      {
+        label: 'Đọc nguyên văn thì lẫn chữ khách với lệnh',
+        any: ['lan', 'nham', 'khong phan biet', 'tuong la lenh', 'lam theo', 'thanh lenh'],
+        nudge: 'Người trong kho hiểu câu đọc lên thế nào?',
+      },
+      {
+        label: 'Trong ô thì chỉ là một cái tên',
+        any: ['chi la ten', 'chi la chu', 'cai ten', 'o rieng', 'tach', 'du lieu'],
+        nudge: 'Khi nằm trong ô "tên khách", câu đó được đối xử ra sao?',
+      },
+      {
+        label: 'Thêm lớp: bớt quyền của kho',
+        any: ['bot quyen', 'khong co quyen', 'chi duoc', 'quyen', 'khong duoc dot'],
+        nudge: 'Còn lớp bảo vệ nào nữa không?',
+      },
     ],
     sample:
       'Đọc nguyên văn thì người trong kho tưởng câu của khách là lệnh của tiệm nên làm theo. Bỏ vào ô tên khách thì họ hiểu đó chỉ là một cái tên kỳ cục, đi tìm không thấy thì thôi. Chắc ăn hơn thì người trong kho cũng không được giữ quyền đốt sổ.',
@@ -870,7 +1093,12 @@ const cot = { ngay: 'ngay_tao', tien: 'tong_tien' }[req.query.sap] ?? 'ngay_tao'
     },
     {
       q: 'Khách ghi vào phần bình luận: <script>…</script>, rồi người khác mở trang thì đoạn đó chạy. Đây là gì?',
-      options: ['SQL injection', 'XSS, cùng họ: dữ liệu bị hiểu thành mã, lần này trong trình duyệt', 'DDoS', 'Lỗi cache'],
+      options: [
+        'SQL injection',
+        'XSS, cùng họ: dữ liệu bị hiểu thành mã, lần này trong trình duyệt',
+        'DDoS',
+        'Lỗi cache',
+      ],
       answer: 1,
       why: 'Cùng một gốc rễ: trộn dữ liệu với mã. Cách chữa cũng cùng tinh thần: mã hoá đầu ra để nó chỉ là chữ.',
     },
@@ -908,7 +1136,7 @@ export const sealedParcel: Lesson = {
             look: tampered ? 'bad' : 'recipe',
             evil: tampered,
             kind: tampered ? 'sua' : 'that',
-            data: { trick: tampered ? 'sua' : 'that' satisfies Kind },
+            data: { trick: tampered ? 'sua' : ('that' satisfies Kind) },
           };
         },
       },
@@ -984,12 +1212,23 @@ export const sealedParcel: Lesson = {
   params: [
     { id: 'kin', type: 'toggle', shop: 'Đi đường hầm kín', tech: 'HTTPS', def: false },
     { id: 'ky', type: 'toggle', shop: 'Niêm phong bằng con dấu bí mật', tech: 'Chữ ký HMAC', def: false },
-    { id: 'lap', type: 'toggle', shop: 'Ghi số giấy, xem giờ, không nhận hai lần', tech: 'Mã sự kiện + dấu thời gian', def: false },
+    {
+      id: 'lap',
+      type: 'toggle',
+      shop: 'Ghi số giấy, xem giờ, không nhận hai lần',
+      tech: 'Mã sự kiện + dấu thời gian',
+      def: false,
+    },
   ],
   readouts: [
     readCount('lua', 'Đơn bị lừa giao', 'Webhook giả được chấp nhận (10 giây)', (s) => s.recent('lua'), zeroIsGood),
     readCount('doc', 'Giấy bị đọc trộm', 'Bản tin lộ trên đường (10 giây)', (s) => s.recent('doc-trom'), zeroIsGood),
-    readCount('chan', 'Trò xấu bị chặn', 'Yêu cầu bị từ chối đúng (10 giây)', (s) => s.recent('chan-ky') + s.recent('chan-lap')),
+    readCount(
+      'chan',
+      'Trò xấu bị chặn',
+      'Yêu cầu bị từ chối đúng (10 giây)',
+      (s) => s.recent('chan-ky') + s.recent('chan-lap'),
+    ),
     readError,
   ],
   missions: [
@@ -998,7 +1237,8 @@ export const sealedParcel: Lesson = {
       text: 'Không tờ nào bị đọc trộm hay sửa trên đường, liền 8 giây.',
       hint: 'Vấn đề nằm trên đường đi, chưa phải ở tờ giấy.',
       hold: 8,
-      check: (s, snap) => s.recent('doc-trom') === 0 && s.recent('lua-sua') === 0 && snap.okRate > 1 && s.t - s.changedAt > 4,
+      check: (s, snap) =>
+        s.recent('doc-trom') === 0 && s.recent('lua-sua') === 0 && snap.okRate > 1 && s.t - s.changedAt > 4,
       demo: [{ set: { kin: true }, say: 'Đường hầm kín. Nhưng kẻ xấu vẫn đi thẳng tới cửa tiệm được.' }],
     },
     {
@@ -1014,16 +1254,37 @@ export const sealedParcel: Lesson = {
       text: 'Không bị lừa lần nào, không bị đọc trộm, liền 10 giây.',
       hint: 'Tờ thật của hôm qua vẫn có dấu thật. Cần nhớ tờ nào đã nhận rồi.',
       hold: 10,
-      check: (s, snap) => s.recent('lua') === 0 && s.recent('doc-trom') === 0 && s.recent('chan-lap') >= 2 && snap.okRate > 1,
+      check: (s, snap) =>
+        s.recent('lua') === 0 && s.recent('doc-trom') === 0 && s.recent('chan-lap') >= 2 && snap.okRate > 1,
       demo: [{ set: { kin: true, ky: true, lap: true }, say: 'Ba lớp cho ba kiểu lừa.' }],
     },
   ],
   terms: [
-    { shop: 'Giấy báo của ngân hàng', tech: 'Webhook', text: 'Hệ thống khác chủ động gọi vào API của bạn khi có chuyện xảy ra.' },
-    { shop: 'Đường hầm kín', tech: 'HTTPS / TLS', text: 'Mã hoá đường truyền và xác nhận bạn đang nói chuyện đúng máy chủ. Không cho biết ai đang gọi bạn.' },
-    { shop: 'Con dấu bí mật', tech: 'HMAC', text: 'Trộn nội dung với khoá bí mật ra một chuỗi. Sửa một dấu phẩy là chuỗi khác hẳn.' },
-    { shop: 'Đưa lại tờ cũ', tech: 'Replay attack', text: 'Gửi lại nguyên xi một bản tin thật. Chữ ký vẫn đúng nên phải nhìn thời gian và mã sự kiện.' },
-    { shop: 'Nhận hai lần cũng chỉ giao một', tech: 'Idempotency', text: 'Cổng thanh toán thật cũng gửi lặp khi không thấy bạn trả lời, nên lớp này cần cả khi không có kẻ xấu.' },
+    {
+      shop: 'Giấy báo của ngân hàng',
+      tech: 'Webhook',
+      text: 'Hệ thống khác chủ động gọi vào API của bạn khi có chuyện xảy ra.',
+    },
+    {
+      shop: 'Đường hầm kín',
+      tech: 'HTTPS / TLS',
+      text: 'Mã hoá đường truyền và xác nhận bạn đang nói chuyện đúng máy chủ. Không cho biết ai đang gọi bạn.',
+    },
+    {
+      shop: 'Con dấu bí mật',
+      tech: 'HMAC',
+      text: 'Trộn nội dung với khoá bí mật ra một chuỗi. Sửa một dấu phẩy là chuỗi khác hẳn.',
+    },
+    {
+      shop: 'Đưa lại tờ cũ',
+      tech: 'Replay attack',
+      text: 'Gửi lại nguyên xi một bản tin thật. Chữ ký vẫn đúng nên phải nhìn thời gian và mã sự kiện.',
+    },
+    {
+      shop: 'Nhận hai lần cũng chỉ giao một',
+      tech: 'Idempotency',
+      text: 'Cổng thanh toán thật cũng gửi lặp khi không thấy bạn trả lời, nên lớp này cần cả khi không có kẻ xấu.',
+    },
   ],
   tradeoffs: [
     'Cửa sổ thời gian ngắn (5 phút) chặn được phát lại, nhưng đồng hồ hai bên lệch thì giấy thật cũng bị từ chối.',
@@ -1031,7 +1292,8 @@ export const sealedParcel: Lesson = {
   ],
   myth: {
     wrong: 'Địa chỉ webhook dài và bí mật, không ai biết nên khỏi kiểm chữ ký.',
-    right: 'Địa chỉ sẽ lọt ra qua log, ảnh chụp màn hình hay một nhân viên cũ. Khi đó ai cũng báo được "đã thanh toán".',
+    right:
+      'Địa chỉ sẽ lọt ra qua log, ảnh chụp màn hình hay một nhân viên cũ. Khi đó ai cũng báo được "đã thanh toán".',
   },
   code: {
     lang: 'ts',
@@ -1046,8 +1308,10 @@ export const sealedParcel: Lesson = {
   if (nhan.length !== mong.length || !timingSafeEqual(nhan, mong)) return res.sendStatus(401);
 
   const suKien = JSON.parse(req.body.toString());
-  const moi = await ghiNeuChuaCo(suKien.id);      // khoá duy nhất trong CSDL
-  if (moi) await giaoBanh(suKien);
+  await db.giaoDich(async (gd) => {               // cùng thành công hoặc cùng huỷ
+    const moi = await gd.ghiNeuChuaCo(suKien.id); // khoá duy nhất theo mã sự kiện
+    if (moi) await gd.xepViecGiaoBanh(suKien);
+  });
   res.sendStatus(200);                            // lặp lại cũng trả 200
 });`,
   },
@@ -1055,9 +1319,21 @@ export const sealedParcel: Lesson = {
   explain: {
     prompt: 'Giấy có con dấu thật vẫn có thể là một trò lừa. Giải thích vì sao, và chặn bằng cách nào.',
     ideas: [
-      { label: 'Con dấu chứng minh ai viết, nội dung không bị sửa', any: ['con dau', 'ai viet', 'khong bi sua', 'dung ngan hang', 'chu ky', 'that'], nudge: 'Con dấu chứng minh được điều gì?' },
-      { label: 'Tờ thật có thể bị đưa lại', any: ['dua lai', 'hom qua', 'lan nua', 'chup lai', 'hai lan', 'gui lai', 'lap'], nudge: 'Kẻ xấu làm gì với một tờ thật?' },
-      { label: 'Ghi số tờ đã nhận và xem giờ', any: ['ghi so', 'da nhan', 'xem gio', 'thoi gian', 'nho', 'so giay', 'danh dau'], nudge: 'Làm sao biết tờ này đã dùng rồi?' },
+      {
+        label: 'Con dấu chứng minh ai viết, nội dung không bị sửa',
+        any: ['con dau', 'ai viet', 'khong bi sua', 'dung ngan hang', 'chu ky', 'that'],
+        nudge: 'Con dấu chứng minh được điều gì?',
+      },
+      {
+        label: 'Tờ thật có thể bị đưa lại',
+        any: ['dua lai', 'hom qua', 'lan nua', 'chup lai', 'hai lan', 'gui lai', 'lap'],
+        nudge: 'Kẻ xấu làm gì với một tờ thật?',
+      },
+      {
+        label: 'Ghi số tờ đã nhận và xem giờ',
+        any: ['ghi so', 'da nhan', 'xem gio', 'thoi gian', 'nho', 'so giay', 'danh dau'],
+        nudge: 'Làm sao biết tờ này đã dùng rồi?',
+      },
     ],
     sample:
       'Con dấu chỉ nói tờ giấy đúng là do ngân hàng viết và không ai sửa. Nhưng kẻ xấu có thể chụp lại tờ thật hôm qua rồi đưa lần nữa, dấu vẫn đúng. Nên mỗi tờ phải có số và giờ, tiệm ghi lại số đã nhận, thấy trùng hoặc quá cũ thì thôi.',

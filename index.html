@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Loafstack: học System Design qua một xe bánh mì 3D</title>
+    <meta
+      name="description"
+      content="Học System Design, CI/CD và bảo mật API bằng cách vận hành một xe bánh mì 3D, từ 10 tới 100 triệu khách. Miễn phí, tiếng Việt, không cần tài khoản."
+    />
+    <meta name="theme-color" content="#1f49cc" />
+    <meta property="og:title" content="Loafstack: học System Design qua một xe bánh mì 3D" />
+    <meta
+      property="og:description"
+      content="Từ 10 tới 100 triệu khách, mỗi lần tiệm quá tải là một bài học. Mô phỏng thật, chạy ngay trong trình duyệt."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <script>
+      (function () {
+        var t = 'auto';
+        try {
+          t = JSON.parse(localStorage.getItem('loafstack:v1')).state.theme || 'auto';
+        } catch (e) {}
+        var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Loafstack cần JavaScript để chạy mô phỏng.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

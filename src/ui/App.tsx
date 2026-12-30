@@ -1,0 +1,139 @@
+import { BookOpen, Menu, Moon, Sun, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { lessonById } from '../lessons/index.ts';
+import { useProgress } from '../state/progress.ts';
+import { Glossary } from './Glossary.tsx';
+import { Home } from './Home.tsx';
+import { useDark, useRoute } from './hooks.ts';
+import { LessonPage } from './LessonPage.tsx';
+import { Mark } from './Logo.tsx';
+import { Notebook } from './Notebook.tsx';
+import { StreetPage } from './StreetPage.tsx';
+
+const LINKS = [
+  { to: '#/', page: '', label: 'Bài học' },
+  { to: '#/pho', page: 'pho', label: 'Phố của bạn' },
+  { to: '#/tu-dien', page: 'tu-dien', label: 'Từ điển' },
+  { to: '#/so-tay', page: 'so-tay', label: 'Sổ tay' },
+];
+
+export function App() {
+  const { path, query } = useRoute();
+  const [page = '', id = ''] = path;
+  const dark = useDark();
+  const lesson = page === 'bai' ? lessonById(id) : undefined;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }, [dark]);
+
+  const title = lesson
+    ? `${lesson.title} (${lesson.topic})`
+    : page === 'pho'
+      ? 'Phố của bạn'
+      : page === 'tu-dien'
+        ? 'Từ điển'
+        : page === 'so-tay'
+          ? 'Sổ tay'
+          : 'Học System Design qua một xe bánh mì 3D';
+  useEffect(() => {
+    document.title = `${title} | Loafstack`;
+    window.scrollTo(0, 0);
+  }, [title]);
+
+  return (
+    <>
+      <a
+        className="skip"
+        href="#noi-dung"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('noi-dung')?.focus();
+        }}
+      >
+        Tới nội dung chính
+      </a>
+      <Header page={page === 'bai' ? '' : page} />
+      <main id="noi-dung" tabIndex={-1}>
+        {lesson ? (
+          <LessonPage key={lesson.id} lesson={lesson} query={query} />
+        ) : page === 'pho' ? (
+          <StreetPage query={query} />
+        ) : page === 'tu-dien' ? (
+          <Glossary />
+        ) : page === 'so-tay' ? (
+          <Notebook />
+        ) : page === 'bai' ? (
+          <Missing />
+        ) : (
+          <Home />
+        )}
+      </main>
+    </>
+  );
+}
+
+function Header({ page }: { page: string }) {
+  const [open, setOpen] = useState(false);
+  const names = useProgress((s) => s.names);
+  const setNames = useProgress((s) => s.setNames);
+  const setTheme = useProgress((s) => s.setTheme);
+  const dark = useDark();
+  return (
+    <header className="header">
+      <a className="brand" href="#/" aria-label="Loafstack, về trang chủ">
+        <Mark size={28} />
+        <span>Loafstack</span>
+      </a>
+      <nav className={open ? 'nav is-open' : 'nav'} aria-label="Chính">
+        {LINKS.map((l) => (
+          <a key={l.to} href={l.to} aria-current={l.page === page ? 'page' : undefined} onClick={() => setOpen(false)}>
+            {l.label}
+          </a>
+        ))}
+      </nav>
+      <div className="header-tools">
+        <div className="segments segments-small" role="radiogroup" aria-label="Cách gọi tên">
+          <label className={names === 'shop' ? 'on' : ''} title="Gọi tên theo câu chuyện tiệm bánh mì">
+            <input type="radio" name="names" checked={names === 'shop'} onChange={() => setNames('shop')} />
+            Tiệm
+          </label>
+          <label className={names === 'tech' ? 'on' : ''} title="Gọi tên theo thuật ngữ kỹ thuật">
+            <input type="radio" name="names" checked={names === 'tech'} onChange={() => setNames('tech')} />
+            Kỹ thuật
+          </label>
+        </div>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={() => setTheme(dark ? 'light' : 'dark')}
+          aria-label={dark ? 'Chuyển sang ban ngày' : 'Chuyển sang ban đêm'}
+          title={dark ? 'Ban ngày' : 'Ban đêm'}
+        >
+          {dark ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
+        <button
+          type="button"
+          className="icon-button nav-toggle"
+          aria-expanded={open}
+          aria-label="Mở danh mục"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function Missing() {
+  return (
+    <div className="page">
+      <h1>Không có bài này</h1>
+      <p>Đường dẫn có thể đã cũ hoặc gõ nhầm.</p>
+      <a className="button button-main" href="#/">
+        <BookOpen size={17} aria-hidden /> Xem các bài đang có
+      </a>
+    </div>
+  );
+}

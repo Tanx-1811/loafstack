@@ -112,18 +112,34 @@ export const tastingLine: Lesson = {
           },
         },
       ],
-      links: [
-        ['tho', path[0]!],
-        ...path.slice(0, -1).map((id, i): [string, string] => [id, path[i + 1]!]),
-      ],
+      links: [['tho', path[0]!], ...path.slice(0, -1).map((id, i): [string, string] => [id, path[i + 1]!])],
     };
   },
   params: [
-    { id: 'nhip', type: 'range', shop: 'Công thức mới', tech: 'Tần suất commit', min: 0.2, max: 1.5, step: 0.1, def: 0.8, format: (v) => `${dec(v)}/phút` },
+    {
+      id: 'nhip',
+      type: 'range',
+      shop: 'Công thức mới',
+      tech: 'Tần suất commit',
+      min: 0.2,
+      max: 1.5,
+      step: 0.1,
+      def: 0.8,
+      format: (v) => `${dec(v)}/phút`,
+    },
     { id: 'soat', type: 'toggle', shop: 'Bàn soát chính tả', tech: 'Lint', def: false },
     { id: 'nem', type: 'toggle', shop: 'Bàn nếm từng thứ', tech: 'Unit test', def: false },
     { id: 'ghep', type: 'toggle', shop: 'Bàn làm thử cả ổ', tech: 'Integration test', def: false },
-    { id: 'ban', type: 'range', shop: 'Số người mỗi bàn', tech: 'Runner chạy song song', min: 1, max: 6, step: 1, def: 1 },
+    {
+      id: 'ban',
+      type: 'range',
+      shop: 'Số người mỗi bàn',
+      tech: 'Runner chạy song song',
+      min: 1,
+      max: 6,
+      step: 1,
+      def: 1,
+    },
     {
       id: 'thu',
       type: 'choice',
@@ -137,7 +153,13 @@ export const tastingLine: Lesson = {
     },
   ],
   readouts: [
-    readCount('lot', 'Công thức hỏng ra tới quầy', 'Lỗi lọt ra production (30 phút)', (s) => s.recent('lot', 30), zeroIsGood),
+    readCount(
+      'lot',
+      'Công thức hỏng ra tới quầy',
+      'Lỗi lọt ra production (30 phút)',
+      (s) => s.recent('lot', 30),
+      zeroIsGood,
+    ),
     readCount('chan', 'Tờ bị chặn đúng', 'Build thất bại (30 phút)', (s) => s.recent('chan', 30)),
     {
       id: 'lead',
@@ -173,7 +195,12 @@ export const tastingLine: Lesson = {
         s.t - s.changedAt > 15 &&
         s.recent('ra-quay', 10) > 0 &&
         s.average('ra-quay', 10) < 11,
-      demo: [{ set: { soat: true, nem: true, ghep: true, ban: 5, nhip: 0.8 }, say: 'Năm người mỗi bàn, không ai phải chờ ai.' }],
+      demo: [
+        {
+          set: { soat: true, nem: true, ghep: true, ban: 5, nhip: 0.8 },
+          say: 'Năm người mỗi bàn, không ai phải chờ ai.',
+        },
+      ],
     },
     {
       id: 'bao-som',
@@ -185,15 +212,36 @@ export const tastingLine: Lesson = {
         s.t - s.changedAt > 12 &&
         s.recent('chan', 20) >= 3 &&
         s.average('phan-hoi', 20) < 5,
-      demo: [{ set: { soat: true, nem: true, ghep: true, ban: 5, thu: 'nhanh' }, say: 'Bàn nhanh đứng trước: sai vặt bị trả về gần như ngay.' }],
+      demo: [
+        {
+          set: { soat: true, nem: true, ghep: true, ban: 5, thu: 'nhanh' },
+          say: 'Bàn nhanh đứng trước: sai vặt bị trả về gần như ngay.',
+        },
+      ],
     },
   ],
   terms: [
-    { shop: 'Dây chuyền kiểm tra', tech: 'CI pipeline', text: 'Continuous Integration: mỗi lần đẩy mã lên là tự động kiểm, không đợi ai nhớ.' },
+    {
+      shop: 'Dây chuyền kiểm tra',
+      tech: 'CI pipeline',
+      text: 'Continuous Integration: mỗi lần đẩy mã lên là tự động kiểm, không đợi ai nhớ.',
+    },
     { shop: 'Nếm từng thứ', tech: 'Unit test', text: 'Kiểm từng phần nhỏ, nhanh, nên có nhiều.' },
-    { shop: 'Làm thử cả ổ', tech: 'Integration test', text: 'Kiểm các phần ghép lại với nhau, chậm hơn nên có ít hơn.' },
-    { shop: 'Tờ công thức qua hết các bàn', tech: 'Artifact', text: 'Bản đóng gói đã kiểm. Đem đúng bản này đi phát hành, đừng đóng gói lại.' },
-    { shop: 'Ra quầy tự động', tech: 'CD', text: 'Continuous Delivery: lúc nào cũng sẵn sàng phát hành. Continuous Deployment: qua kiểm là tự ra luôn.' },
+    {
+      shop: 'Làm thử cả ổ',
+      tech: 'Integration test',
+      text: 'Kiểm các phần ghép lại với nhau, chậm hơn nên có ít hơn.',
+    },
+    {
+      shop: 'Tờ công thức qua hết các bàn',
+      tech: 'Artifact',
+      text: 'Bản đóng gói đã kiểm. Đem đúng bản này đi phát hành, đừng đóng gói lại.',
+    },
+    {
+      shop: 'Ra quầy tự động',
+      tech: 'CD',
+      text: 'Continuous Delivery: lúc nào cũng sẵn sàng phát hành. Continuous Deployment: qua kiểm là tự ra luôn.',
+    },
   ],
   tradeoffs: [
     'Nhiều bàn kiểm thì ít lỗi lọt, nhưng pipeline 40 phút sẽ khiến mọi người gom nhiều thay đổi vào một lần, và càng dễ hỏng.',
@@ -202,7 +250,8 @@ export const tastingLine: Lesson = {
   ],
   myth: {
     wrong: 'Có 100% test coverage là hết lỗi.',
-    right: 'Coverage chỉ nói dòng mã đã chạy qua, không nói kết quả có đúng không. Nếm đủ mọi thứ mà không biết vị đúng là gì thì cũng như không.',
+    right:
+      'Coverage chỉ nói dòng mã đã chạy qua, không nói kết quả có đúng không. Nếm đủ mọi thứ mà không biết vị đúng là gì thì cũng như không.',
   },
   code: {
     lang: 'yaml',
@@ -225,9 +274,21 @@ jobs:
   explain: {
     prompt: 'Vì sao cần nhiều bàn kiểm, và vì sao bàn nhanh nên đứng trước?',
     ideas: [
-      { label: 'Mỗi bàn bắt một kiểu sai', any: ['moi ban', 'kieu sai', 'loai loi', 'khac nhau', 'tung loai'], nudge: 'Bàn nếm sốt có bắt được lỗi chính tả không?' },
-      { label: 'Chặn trước khi tới khách', any: ['truoc khi', 'khach', 'khong ra quay', 'chan', 'lot'], nudge: 'Kiểm để bảo vệ ai?' },
-      { label: 'Biết sai sớm thì sửa nhanh', any: ['som', 'nhanh truoc', 'do phi', 'biet lien', 'do mat cong', 'ngay'], nudge: 'Nếu sai chính tả thì nên biết sau 1 phút hay sau 10 phút?' },
+      {
+        label: 'Mỗi bàn bắt một kiểu sai',
+        any: ['moi ban', 'kieu sai', 'loai loi', 'khac nhau', 'tung loai'],
+        nudge: 'Bàn nếm sốt có bắt được lỗi chính tả không?',
+      },
+      {
+        label: 'Chặn trước khi tới khách',
+        any: ['truoc khi', 'khach', 'khong ra quay', 'chan', 'lot'],
+        nudge: 'Kiểm để bảo vệ ai?',
+      },
+      {
+        label: 'Biết sai sớm thì sửa nhanh',
+        any: ['som', 'nhanh truoc', 'do phi', 'biet lien', 'do mat cong', 'ngay'],
+        nudge: 'Nếu sai chính tả thì nên biết sau 1 phút hay sau 10 phút?',
+      },
     ],
     sample:
       'Mỗi bàn chỉ bắt được một kiểu sai, nên phải có đủ thì tờ hỏng mới không ra tới khách. Bàn nhanh đứng trước vì nếu chỉ sai chính tả thì người viết biết ngay sau một phút, khỏi phí công làm thử cả ổ bánh.',
@@ -377,9 +438,7 @@ export const newSauce: Lesson = {
     const ids = mem.green ? [...BLUE, ...GREEN] : BLUE;
     const now: number = mem.now ?? 0;
     return {
-      sources: [
-        { id: 'ngo', x: -9, z: 0, shop: 'Đầu ngõ', tech: 'Người dùng', rate: 4, spawn: () => ({ to: 'dp' }) },
-      ],
+      sources: [{ id: 'ngo', x: -9, z: 0, shop: 'Đầu ngõ', tech: 'Người dùng', rate: 4, spawn: () => ({ to: 'dp' }) }],
       nodes: [
         {
           id: 'dp',
@@ -487,7 +546,13 @@ export const newSauce: Lesson = {
       if (s.mem.live === 'green') return 1;
       return BLUE.filter((id) => versionOf(s, id) === 'v2').length / FLEET;
     }),
-    readCount('hurt', 'Khách ăn phải sốt hỏng', 'Người dùng gặp lỗi v2', (s) => s.mem.hurt ?? 0, (v) => (v === 0 ? 'ok' : v < 5 ? 'warn' : 'bad')),
+    readCount(
+      'hurt',
+      'Khách ăn phải sốt hỏng',
+      'Người dùng gặp lỗi v2',
+      (s) => s.mem.hurt ?? 0,
+      (v) => (v === 0 ? 'ok' : v < 5 ? 'warn' : 'bad'),
+    ),
     readCount('refused', 'Khách gặp cửa đóng', 'Lỗi 503 do ngừng máy', (s) => s.mem.refused ?? 0, zeroIsGood),
     {
       id: 'phase',
@@ -505,7 +570,10 @@ export const newSauce: Lesson = {
       text: 'Thử cách "Đóng cửa thay hết" và đếm được ít nhất 10 khách gặp cửa đóng.',
       hint: 'Chọn cách đó rồi bấm "Bắt đầu thay sốt".',
       check: (s) => s.mem.how === 'dong-cua' && (s.mem.refused ?? 0) >= 10,
-      demo: [{ set: { kieu: 'dong-cua', loi: false } }, { act: 'phat-hanh', say: 'Năm giây đóng cửa, đủ để mất cả chục khách.' }],
+      demo: [
+        { set: { kieu: 'dong-cua', loi: false } },
+        { act: 'phat-hanh', say: 'Năm giây đóng cửa, đủ để mất cả chục khách.' },
+      ],
     },
     {
       id: 'khong-ai-biet',
@@ -522,19 +590,43 @@ export const newSauce: Lesson = {
       id: 'chan-som',
       text: 'Phát hành bản hỏng, quay lại bản cũ, và không quá 4 khách bị ảnh hưởng.',
       hint: 'Cho ít người thử, và để máy tự quay đầu thay vì chờ bạn để ý.',
-      check: (s) => Boolean(s.mem.buggy) && s.mem.phase === 'da-lui' && s.mem.hurt >= 1 && s.mem.hurt <= 4 && s.t - s.mem.startedAt > 3,
+      check: (s) =>
+        Boolean(s.mem.buggy) &&
+        s.mem.phase === 'da-lui' &&
+        s.mem.hurt >= 1 &&
+        s.mem.hurt <= 4 &&
+        s.t - s.mem.startedAt > 3,
       demo: [
-        { set: { kieu: 'chim', phan: 10, loi: true, 'tu-lui': true }, say: 'Một xe, 10% khách, hỏng hai lần là tự lùi.' },
+        {
+          set: { kieu: 'chim', phan: 10, loi: true, 'tu-lui': true },
+          say: 'Một xe, 10% khách, hỏng hai lần là tự lùi.',
+        },
         { act: 'phat-hanh' },
       ],
     },
   ],
   terms: [
-    { shop: 'Lần lượt từng xe', tech: 'Rolling update', text: 'Thay dần. Trong lúc thay, bản cũ và bản mới cùng chạy, nên phải hiểu được dữ liệu của nhau.' },
-    { shop: 'Dựng dàn xe mới rồi chuyển khách', tech: 'Blue-green', text: 'Hai dàn song song, chuyển một phát. Quay đầu cũng một phát, nhưng tốn gấp đôi máy trong lúc đó.' },
+    {
+      shop: 'Lần lượt từng xe',
+      tech: 'Rolling update',
+      text: 'Thay dần. Trong lúc thay, bản cũ và bản mới cùng chạy, nên phải hiểu được dữ liệu của nhau.',
+    },
+    {
+      shop: 'Dựng dàn xe mới rồi chuyển khách',
+      tech: 'Blue-green',
+      text: 'Hai dàn song song, chuyển một phát. Quay đầu cũng một phát, nhưng tốn gấp đôi máy trong lúc đó.',
+    },
     { shop: 'Thử một xe trước', tech: 'Canary', text: 'Cho một phần nhỏ khách dùng bản mới, đo rồi mới mở rộng.' },
-    { shop: 'Đổi lại sốt cũ', tech: 'Rollback', text: 'Trở về bản trước. Phải tập trước, đừng để lần đầu làm là lúc đang cháy.' },
-    { shop: 'Làm xong khách đang phục vụ rồi mới thay', tech: 'Connection draining', text: 'Thôi nhận khách mới, chờ khách cũ xong rồi mới tắt máy.' },
+    {
+      shop: 'Đổi lại sốt cũ',
+      tech: 'Rollback',
+      text: 'Trở về bản trước. Phải tập trước, đừng để lần đầu làm là lúc đang cháy.',
+    },
+    {
+      shop: 'Làm xong khách đang phục vụ rồi mới thay',
+      tech: 'Connection draining',
+      text: 'Thôi nhận khách mới, chờ khách cũ xong rồi mới tắt máy.',
+    },
   ],
   tradeoffs: [
     'Rolling: không tốn thêm máy, nhưng quay đầu chậm.',
@@ -543,7 +635,8 @@ export const newSauce: Lesson = {
   ],
   myth: {
     wrong: 'Phát hành ít lần cho an toàn.',
-    right: 'Gom một tháng thay đổi vào một lần thì hỏng ở đâu cũng khó dò. Phát hành nhỏ và thường xuyên, mỗi lần chỉ có vài thứ để nghi ngờ.',
+    right:
+      'Gom một tháng thay đổi vào một lần thì hỏng ở đâu cũng khó dò. Phát hành nhỏ và thường xuyên, mỗi lần chỉ có vài thứ để nghi ngờ.',
   },
   code: {
     lang: 'yaml',
@@ -565,9 +658,21 @@ export const newSauce: Lesson = {
   explain: {
     prompt: 'Giải thích vì sao nên cho một xe bán thử sốt mới trước khi thay cả sáu xe.',
     ideas: [
-      { label: 'Nếu hỏng thì ít người bị', any: ['it nguoi', 'vai khach', 'it khach', 'mot xe', 'it bi'], nudge: 'Nếu sốt hỏng, bao nhiêu khách ăn phải?' },
-      { label: 'Quay lại nhanh', any: ['doi lai', 'quay lai', 'lui', 'thay lai', 'nhanh'], nudge: 'Phát hiện hỏng rồi thì làm gì?' },
-      { label: 'Phải để ý phản ứng của khách', any: ['de y', 'theo doi', 'quan sat', 'nhan mat', 'do', 'xem khach'], nudge: 'Làm sao biết sốt mới có ổn?' },
+      {
+        label: 'Nếu hỏng thì ít người bị',
+        any: ['it nguoi', 'vai khach', 'it khach', 'mot xe', 'it bi'],
+        nudge: 'Nếu sốt hỏng, bao nhiêu khách ăn phải?',
+      },
+      {
+        label: 'Quay lại nhanh',
+        any: ['doi lai', 'quay lai', 'lui', 'thay lai', 'nhanh'],
+        nudge: 'Phát hiện hỏng rồi thì làm gì?',
+      },
+      {
+        label: 'Phải để ý phản ứng của khách',
+        any: ['de y', 'theo doi', 'quan sat', 'nhan mat', 'do', 'xem khach'],
+        nudge: 'Làm sao biết sốt mới có ổn?',
+      },
     ],
     sample:
       'Nếu sốt mới bị hỏng thì chỉ vài khách ở một xe ăn phải, năm xe kia vẫn bán sốt cũ. Nhưng phải để ý xem khách có nhăn mặt không, thấy không ổn thì đổi lại ngay. Ổn rồi mới thay dần mấy xe còn lại.',
@@ -661,8 +766,28 @@ export const smokeAlarm: Lesson = {
     tick: (s) => watch(s),
   }),
   params: [
-    { id: 'nguong', type: 'range', shop: 'Réo khi bánh lỗi vượt', tech: 'Ngưỡng cảnh báo', min: 2, max: 60, step: 1, def: 55, format: (v) => `${v}%` },
-    { id: 'cua', type: 'range', shop: 'Tính trong khoảng', tech: 'Cửa sổ đo', min: 0.5, max: 12, step: 0.5, def: 10, format: (v) => `${dec(v)} giây` },
+    {
+      id: 'nguong',
+      type: 'range',
+      shop: 'Réo khi bánh lỗi vượt',
+      tech: 'Ngưỡng cảnh báo',
+      min: 2,
+      max: 60,
+      step: 1,
+      def: 55,
+      format: (v) => `${v}%`,
+    },
+    {
+      id: 'cua',
+      type: 'range',
+      shop: 'Tính trong khoảng',
+      tech: 'Cửa sổ đo',
+      min: 0.5,
+      max: 12,
+      step: 0.5,
+      def: 10,
+      format: (v) => `${dec(v)} giây`,
+    },
   ],
   actions: [
     {
@@ -694,10 +819,21 @@ export const smokeAlarm: Lesson = {
       id: 'mttd',
       shop: 'Lần cháy gần nhất, chuông kêu sau',
       tech: 'Thời gian phát hiện (MTTD)',
-      value: (s) => (s.mem.lastDetect === undefined ? 'chưa có' : s.mem.lastDetect === Infinity ? 'không kêu' : `${dec(s.mem.lastDetect)} giây`),
+      value: (s) =>
+        s.mem.lastDetect === undefined
+          ? 'chưa có'
+          : s.mem.lastDetect === Infinity
+            ? 'không kêu'
+            : `${dec(s.mem.lastDetect)} giây`,
       tone: (s) => (s.mem.lastDetect === undefined ? undefined : s.mem.lastDetect < 4 ? 'ok' : 'bad'),
     },
-    readCount('oan', 'Chuông kêu oan', 'Báo động giả (60 giây)', (s) => s.recent('oan', 60), (v) => (v === 0 ? 'ok' : v < 3 ? 'warn' : 'bad')),
+    readCount(
+      'oan',
+      'Chuông kêu oan',
+      'Báo động giả (60 giây)',
+      (s) => s.recent('oan', 60),
+      (v) => (v === 0 ? 'ok' : v < 3 ? 'warn' : 'bad'),
+    ),
     readCount('burnt', 'Bánh khét đã bán', 'Người dùng bị ảnh hưởng', (s) => s.mem.burnt ?? 0),
   ],
   missions: [
@@ -719,9 +855,21 @@ export const smokeAlarm: Lesson = {
   terms: [
     { shop: 'Đồng hồ đo', tech: 'Metrics', text: 'Con số theo thời gian: lưu lượng, tỉ lệ lỗi, độ trễ, mức bận.' },
     { shop: 'Sổ ghi chép', tech: 'Logs', text: 'Từng chuyện đã xảy ra, để tra lại chi tiết.' },
-    { shop: 'Đi theo một khách từ cửa tới lúc cầm bánh', tech: 'Traces', text: 'Hành trình của một yêu cầu qua nhiều dịch vụ, cho thấy chậm ở chặng nào.' },
-    { shop: 'Hứa 99 trong 100 ổ sẽ ngon', tech: 'SLO', text: 'Mục tiêu chất lượng. Phần được phép sai gọi là error budget.' },
-    { shop: 'Réo nhiều quá không ai nghe', tech: 'Alert fatigue', text: 'Báo động giả làm người trực chai lì, nguy hiểm hơn cả không có chuông.' },
+    {
+      shop: 'Đi theo một khách từ cửa tới lúc cầm bánh',
+      tech: 'Traces',
+      text: 'Hành trình của một yêu cầu qua nhiều dịch vụ, cho thấy chậm ở chặng nào.',
+    },
+    {
+      shop: 'Hứa 99 trong 100 ổ sẽ ngon',
+      tech: 'SLO',
+      text: 'Mục tiêu chất lượng. Phần được phép sai gọi là error budget.',
+    },
+    {
+      shop: 'Réo nhiều quá không ai nghe',
+      tech: 'Alert fatigue',
+      text: 'Báo động giả làm người trực chai lì, nguy hiểm hơn cả không có chuông.',
+    },
   ],
   tradeoffs: [
     'Cửa sổ ngắn: phát hiện nhanh, dễ kêu oan vì mẫu ít.',
@@ -730,7 +878,8 @@ export const smokeAlarm: Lesson = {
   ],
   myth: {
     wrong: 'Càng nhiều cảnh báo càng an toàn.',
-    right: 'Mỗi cảnh báo phải có một việc để làm. Cái nào kêu mà ai cũng nhún vai thì bỏ đi hoặc đổi thành báo cáo hằng tuần.',
+    right:
+      'Mỗi cảnh báo phải có một việc để làm. Cái nào kêu mà ai cũng nhún vai thì bỏ đi hoặc đổi thành báo cáo hằng tuần.',
   },
   code: {
     lang: 'yaml',
@@ -747,9 +896,21 @@ export const smokeAlarm: Lesson = {
   explain: {
     prompt: 'Vì sao không chỉnh chuông nhạy hết cỡ cho chắc ăn?',
     ideas: [
-      { label: 'Kêu oan nhiều', any: ['keu oan', 'bao gia', 'keu bay', 'reo hoai', 'suot ngay', 'keu hoai'], nudge: 'Chuông quá nhạy thì chuyện gì xảy ra lúc bình thường?' },
-      { label: 'Người ta sẽ phớt lờ', any: ['phot lo', 'khong ai nghe', 'chai', 'bo qua', 'khong de y', 'tuong'], nudge: 'Nghe chuông giả mãi thì con người phản ứng ra sao?' },
-      { label: 'Cân bằng giữa nhanh và chắc', any: ['vua du', 'vua phai', 'can bang', 'vai giay', 'mot luc', 'chac', 'nguong', 'that su moi'], nudge: 'Vậy nên chỉnh thế nào?' },
+      {
+        label: 'Kêu oan nhiều',
+        any: ['keu oan', 'bao gia', 'keu bay', 'reo hoai', 'suot ngay', 'keu hoai'],
+        nudge: 'Chuông quá nhạy thì chuyện gì xảy ra lúc bình thường?',
+      },
+      {
+        label: 'Người ta sẽ phớt lờ',
+        any: ['phot lo', 'khong ai nghe', 'chai', 'bo qua', 'khong de y', 'tuong'],
+        nudge: 'Nghe chuông giả mãi thì con người phản ứng ra sao?',
+      },
+      {
+        label: 'Cân bằng giữa nhanh và chắc',
+        any: ['vua du', 'vua phai', 'can bang', 'vai giay', 'mot luc', 'chac', 'nguong', 'that su moi'],
+        nudge: 'Vậy nên chỉnh thế nào?',
+      },
     ],
     sample:
       'Nhạy quá thì nướng ổ nào chuông cũng réo, vài hôm là không ai thèm nghe nữa, tới lúc cháy thật cũng tưởng chuông kêu bậy. Nên để nó nhìn vài giây, thấy khói nhiều thật sự mới kêu.',

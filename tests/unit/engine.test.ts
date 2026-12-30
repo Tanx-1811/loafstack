@@ -31,8 +31,8 @@ describe('engine', () => {
     }
     const lambda = s.totals.ok / s.t;
     const snap = s.snapshot();
-    expect(sum / n / (lambda * (snap.p50 / 100))).toBeGreaterThan(0.8);
-    expect(sum / n / (lambda * (snap.p50 / 100))).toBeLessThan(1.25);
+    expect(sum / n / (lambda * snap.p50)).toBeGreaterThan(0.8);
+    expect(sum / n / (lambda * snap.p50)).toBeLessThan(1.25);
   });
 
   it('chạy lại cùng hạt giống cho cùng kết quả', () => {
@@ -56,10 +56,7 @@ describe('engine', () => {
 
   it('hết giờ chờ thì bên gọi được thả ra, việc bên kia thành công cốc', () => {
     const slow: NodeDef = { id: 'b', model: 'annex', x: 4, z: 0, shop: '', tech: '', about: '', slots: 9, service: 20 };
-    const s = new Sim(
-      shop(1, { slots: 3, service: 0.1, run: () => ({ t: 'call', to: 'b', timeout: 1 }) }, [slow]),
-      {},
-    );
+    const s = new Sim(shop(1, { slots: 3, service: 0.1, run: () => ({ t: 'call', to: 'b', timeout: 1 }) }, [slow]), {});
     s.advance(40);
     expect(s.codes().get('504')).toBeGreaterThan(5);
     expect(s.total('wasted')).toBeGreaterThan(5);
@@ -67,10 +64,23 @@ describe('engine', () => {
   });
 
   it('gọi nhiều nơi thì chỉ xong khi mọi nơi trả lời', () => {
-    const far = (id: string, service: number): NodeDef => ({ id, model: 'annex', x: 4, z: 0, shop: '', tech: '', about: '', slots: 9, service });
-    const s = new Sim(shop(0.5, { slots: 5, service: 0, run: () => ({ t: 'call', to: ['b', 'c'] }) }, [far('b', 0.1), far('c', 3)]), {});
+    const far = (id: string, service: number): NodeDef => ({
+      id,
+      model: 'annex',
+      x: 4,
+      z: 0,
+      shop: '',
+      tech: '',
+      about: '',
+      slots: 9,
+      service,
+    });
+    const s = new Sim(
+      shop(0.5, { slots: 5, service: 0, run: () => ({ t: 'call', to: ['b', 'c'] }) }, [far('b', 0.1), far('c', 3)]),
+      {},
+    );
     s.advance(40);
-    expect(s.snapshot().p50).toBeGreaterThan(300);
+    expect(s.snapshot().p50).toBeGreaterThan(3);
   });
 
   it('dẹp một trạm thì khách ở đó không bị tính là lỗi', () => {

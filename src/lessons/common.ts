@@ -2,8 +2,9 @@ import type { Sim, Snapshot } from '../sim/engine.ts';
 import type { Readout, Tone } from './types.ts';
 
 export const pct = (v: number): string => `${Math.round(v * 100)}%`;
-export const ms = (v: number): string => (v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')} s` : `${Math.round(v)} ms`);
 export const dec = (v: number, digits = 1): string => v.toFixed(digits).replace('.', ',');
+/** Always the seconds people see passing on screen, never converted to server time. */
+export const sec = (v: number): string => `${dec(v)} giây`;
 export const perSec = (v: number): string => `${dec(v)}/s`;
 export const money = (v: number): string => `${Math.round(v)} triệu`;
 
@@ -26,20 +27,20 @@ export const readRate: Readout = {
   spark: (_s, snap) => snap.okRate,
 };
 
-export const readP95 = (warn = 400, bad = 900): Readout => ({
+export const readP95 = (warn = 4, bad = 9): Readout => ({
   id: 'p95',
   shop: 'Chờ lâu nhất (95% khách)',
   tech: 'Độ trễ p95',
-  value: (_s, snap) => ms(snap.p95),
+  value: (_s, snap) => sec(snap.p95),
   tone: (_s, snap) => (snap.p95 < warn ? 'ok' : snap.p95 < bad ? 'warn' : 'bad'),
   spark: (_s, snap) => snap.p95,
 });
 
-export const readP50 = (warn = 250, bad = 600): Readout => ({
+export const readP50 = (warn = 2.5, bad = 6): Readout => ({
   id: 'p50',
   shop: 'Khách thường chờ',
   tech: 'Độ trễ p50',
-  value: (_s, snap) => ms(snap.p50),
+  value: (_s, snap) => sec(snap.p50),
   tone: (_s, snap) => (snap.p50 < warn ? 'ok' : snap.p50 < bad ? 'warn' : 'bad'),
   spark: (_s, snap) => snap.p50,
 });
@@ -50,7 +51,6 @@ export const readCost = (budget?: number): Readout => ({
   tech: 'Chi phí hạ tầng',
   value: (_s, snap) => money(snap.cost),
   tone: budget ? (_s, snap) => (snap.cost <= budget ? 'ok' : 'warn') : undefined,
-  spark: (_s, snap) => snap.cost,
 });
 
 export const readQueue = (node: string, shop = 'Người đang xếp hàng', tech = 'Độ dài hàng đợi'): Readout => ({

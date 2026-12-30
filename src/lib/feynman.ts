@@ -15,8 +15,27 @@ const MIN_WORDS = 25;
 
 /** Words a ten-year-old would not know, on top of the lesson's own terms. */
 const COMMON_JARGON = [
-  'server', 'request', 'cache', 'database', 'throughput', 'latency', 'load balancer', 'scale', 'queue', 'worker',
-  'deploy', 'rollback', 'token', 'timeout', 'retry', 'api', 'backend', 'cpu', 'ram', 'replica', 'shard',
+  'server',
+  'request',
+  'cache',
+  'database',
+  'throughput',
+  'latency',
+  'load balancer',
+  'scale',
+  'queue',
+  'worker',
+  'deploy',
+  'rollback',
+  'token',
+  'timeout',
+  'retry',
+  'api',
+  'backend',
+  'cpu',
+  'ram',
+  'replica',
+  'shard',
 ];
 
 /**
@@ -33,7 +52,11 @@ export function review(text: string, lesson: Pick<Lesson, 'explain' | 'terms'>):
     else missing.push({ label: idea.label, nudge: idea.nudge });
   }
   const terms = lesson.terms.flatMap((t) => t.tech.split(/[/,()]| hay /).map((x) => x.trim()));
-  const jargon = [...new Set([...terms, ...COMMON_JARGON].filter((t) => t.length > 1 && mentions(flat, t)).map((t) => t.toLowerCase()))];
+  const jargon = [
+    ...new Set(
+      [...terms, ...COMMON_JARGON].filter((t) => t.length > 1 && mentions(flat, t)).map((t) => t.toLowerCase()),
+    ),
+  ];
   const longest = Math.max(0, ...text.split(/[.!?\n]+/).map((x) => (plain(x) ? plain(x).split(' ').length : 0)));
   const verdict = words < MIN_WORDS ? 'short' : missing.length ? 'gaps' : jargon.length ? 'jargon' : 'clear';
   return { words, covered, missing, jargon, longest, verdict };

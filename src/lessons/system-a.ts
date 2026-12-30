@@ -1,17 +1,6 @@
 import type { NodeDef } from '../sim/types.ts';
 import { zipf } from '../sim/rng.ts';
-import {
-  dec,
-  ms,
-  readCost,
-  readError,
-  readP95,
-  readQueue,
-  readRate,
-  readShare,
-  readUtil,
-  spread,
-} from './common.ts';
+import { dec, readCost, readError, readP95, readQueue, readRate, readShare, readUtil, sec, spread } from './common.ts';
 import type { Lesson } from './types.ts';
 
 const perSecond = (v: number) => `${dec(v)} khách/giây`;
@@ -49,8 +38,7 @@ export const oneCart: Lesson = {
         z: 0,
         shop: 'Xe bánh mì',
         tech: 'Máy chủ',
-        about:
-          'Nơi duy nhất xử lý mọi yêu cầu. Mỗi lúc chỉ phục vụ được một khách, ai tới sau phải xếp hàng.',
+        about: 'Nơi duy nhất xử lý mọi yêu cầu. Mỗi lúc chỉ phục vụ được một khách, ai tới sau phải xếp hàng.',
         slots: 1,
         service: Number(p.lam),
         queueCap: 40,
@@ -82,7 +70,7 @@ export const oneCart: Lesson = {
       max: 2,
       step: 0.1,
       def: 1,
-      format: (v) => ms(v * 100),
+      format: sec,
     },
   ],
   readouts: [
@@ -102,7 +90,7 @@ export const oneCart: Lesson = {
     {
       id: 'dai',
       text: 'Làm hàng dài quá 8 người.',
-      hint: 'Cô Tư làm 1 ổ mất 100 ms, tức tối đa 10 ổ mỗi giây thật (1 ổ mỗi giây trong mô phỏng). Cho khách tới nhanh hơn mức đó.',
+      hint: 'Cô Tư làm một ổ mất 1 giây, nên mỗi giây chỉ xong được một ổ. Cho khách tới nhanh hơn mức đó.',
       check: (s) => s.queue('xe') >= 8,
       demo: [{ set: { khach: 2 }, say: 'Khách tới gấp đôi sức làm: hàng chỉ có dài thêm.' }],
     },
@@ -112,7 +100,9 @@ export const oneCart: Lesson = {
       hint: 'Không được giảm khách, vậy chỉ còn cách làm mỗi ổ nhanh hơn.',
       hold: 8,
       check: (s, snap) => s.num('khach') >= 1.5 && s.queue('xe') <= 3 && snap.okRate > 1.1,
-      demo: [{ set: { lam: 0.3, khach: 1.6 }, say: 'Rút thời gian làm còn 30 ms: cùng một người mà bán được gấp ba.' }],
+      demo: [
+        { set: { lam: 0.3, khach: 1.6 }, say: 'Rút thời gian làm còn 0,3 giây: cùng một người mà bán được gấp ba.' },
+      ],
     },
     {
       id: 'vung-an-toan',
@@ -129,8 +119,16 @@ export const oneCart: Lesson = {
   terms: [
     { shop: 'Khách', tech: 'Request', text: 'Một yêu cầu gửi tới hệ thống, như mở một trang hay bấm đặt hàng.' },
     { shop: 'Xe bánh mì', tech: 'Server', text: 'Máy nhận yêu cầu, xử lý rồi trả kết quả.' },
-    { shop: 'Số ổ bán được mỗi giây', tech: 'Throughput', text: 'Thông lượng: hệ thống hoàn thành bao nhiêu việc trong một giây.' },
-    { shop: 'Từ lúc tới đến lúc cầm bánh', tech: 'Latency', text: 'Độ trễ: gồm thời gian đi đường, đứng chờ và được phục vụ.' },
+    {
+      shop: 'Số ổ bán được mỗi giây',
+      tech: 'Throughput',
+      text: 'Thông lượng: hệ thống hoàn thành bao nhiêu việc trong một giây.',
+    },
+    {
+      shop: 'Từ lúc tới đến lúc cầm bánh',
+      tech: 'Latency',
+      text: 'Độ trễ: gồm thời gian đi đường, đứng chờ và được phục vụ.',
+    },
     {
       shop: 'Cứ 100 khách thì 95 người chờ ít hơn mức này',
       tech: 'p95',
@@ -149,10 +147,13 @@ export const oneCart: Lesson = {
     lang: 'text',
     title: 'Tính nhẩm công suất',
     text: `thông lượng tối đa = số người bán / thời gian làm 1 ổ
-                   = 1 / 0,1 s = 10 ổ mỗi giây
+                   = 1 / 1 giây = 1 ổ mỗi giây
 
 mức bận            = khách mỗi giây × thời gian làm 1 ổ
-                   = 7 × 0,1 = 70%`,
+                   = 0,7 × 1 = 70%
+
+máy chủ thật nhanh hơn, công thức vẫn vậy:
+16 luồng / 0,08 giây = 200 yêu cầu mỗi giây`,
   },
   lab: 'capacity',
   explain: {
@@ -268,7 +269,7 @@ export const moreCarts: Lesson = {
           shop: 'Người điều phối',
           tech: 'Bộ cân bằng tải',
           about:
-            'Không làm bánh, chỉ chỉ đường. Cứ mỗi 200 ms lại ngó xem xe nào còn sống để thôi gửi khách tới xe hỏng.',
+            'Không làm bánh, chỉ chỉ đường. Cứ vài giây lại ngó xem xe nào còn sống để thôi gửi khách tới xe hỏng.',
           slots: Infinity,
           service: 0.08,
           cost: 1,
@@ -336,7 +337,7 @@ export const moreCarts: Lesson = {
       def: false,
     },
   ],
-  readouts: [readRate, readError, readP95(400, 900), readCost(18)],
+  readouts: [readRate, readError, readP95(4, 9), readCost(18)],
   missions: [
     {
       id: 'du-suc',
@@ -361,7 +362,9 @@ export const moreCarts: Lesson = {
       hint: 'Bấm vào một xe rồi chọn "Cho sập". Những xe còn lại phải đủ sức gánh phần của nó.',
       hold: 8,
       check: (s, snap) =>
-        [...s.nodes.keys()].some((id) => id.startsWith('xe') && s.downFor(id) > 6) && snap.err < 0.05 && snap.okRate > 1.5,
+        [...s.nodes.keys()].some((id) => id.startsWith('xe') && s.downFor(id) > 6) &&
+        snap.err < 0.05 &&
+        snap.okRate > 1.5,
       demo: [
         { set: { khach: 3, so: 6, co: '1', cach: 'it-nguoi' }, say: 'Sáu xe: dư một chiếc để phòng.' },
         { wait: 6 },
@@ -370,10 +373,22 @@ export const moreCarts: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Đổi xe to hơn', tech: 'Vertical scaling', text: 'Nâng CPU, RAM cho một máy. Dễ làm nhất, nhưng có trần và vẫn là một điểm hỏng duy nhất.' },
-    { shop: 'Mở thêm xe', tech: 'Horizontal scaling', text: 'Thêm máy giống nhau. Các máy không được giữ riêng dữ liệu khách, nếu không khách đổi xe là mất đơn.' },
+    {
+      shop: 'Đổi xe to hơn',
+      tech: 'Vertical scaling',
+      text: 'Nâng CPU, RAM cho một máy. Dễ làm nhất, nhưng có trần và vẫn là một điểm hỏng duy nhất.',
+    },
+    {
+      shop: 'Mở thêm xe',
+      tech: 'Horizontal scaling',
+      text: 'Thêm máy giống nhau. Các máy không được giữ riêng dữ liệu khách, nếu không khách đổi xe là mất đơn.',
+    },
     { shop: 'Người điều phối', tech: 'Load balancer', text: 'Nhận mọi yêu cầu rồi chia cho các máy phía sau.' },
-    { shop: 'Ngó xem xe còn bán không', tech: 'Health check', text: 'Hỏi thăm định kỳ; máy không trả lời sẽ bị gạch khỏi danh sách.' },
+    {
+      shop: 'Ngó xem xe còn bán không',
+      tech: 'Health check',
+      text: 'Hỏi thăm định kỳ; máy không trả lời sẽ bị gạch khỏi danh sách.',
+    },
   ],
   tradeoffs: [
     'Một máy to: đơn giản, không phải lo đồng bộ. Hỏng là nghỉ hết.',
@@ -382,7 +397,8 @@ export const moreCarts: Lesson = {
   ],
   myth: {
     wrong: 'Có bộ cân bằng tải rồi thì không còn điểm hỏng duy nhất.',
-    right: 'Bản thân nó cũng có thể hỏng. Ngoài đời người ta chạy ít nhất hai bộ, hoặc dùng dịch vụ đã lo sẵn chuyện đó.',
+    right:
+      'Bản thân nó cũng có thể hỏng. Ngoài đời người ta chạy ít nhất hai bộ, hoặc dùng dịch vụ đã lo sẵn chuyện đó.',
   },
   code: {
     lang: 'nginx',
@@ -399,9 +415,21 @@ server {
   explain: {
     prompt: 'Bạn thân đang mở quán. Hãy khuyên họ nên mua một xe thật to hay nhiều xe nhỏ, và vì sao.',
     ideas: [
-      { label: 'Xe to đắt và có giới hạn', any: ['dat', 'ton tien', 'gia', 'gioi han', 'tran'], nudge: 'Giá của xe to gấp 4 so với bốn xe nhỏ thế nào?' },
-      { label: 'Hỏng một xe vẫn còn xe khác', any: ['hong', 'sap', 'chet', 'con xe khac', 'van ban', 'du phong'], nudge: 'Chuyện gì xảy ra khi một chiếc hỏng?' },
-      { label: 'Cần người chia khách', any: ['chia', 'dieu phoi', 'chi duong', 'phan', 'huong dan'], nudge: 'Ai quyết định khách sang xe nào?' },
+      {
+        label: 'Xe to đắt và có giới hạn',
+        any: ['dat', 'ton tien', 'gia', 'gioi han', 'tran'],
+        nudge: 'Giá của xe to gấp 4 so với bốn xe nhỏ thế nào?',
+      },
+      {
+        label: 'Hỏng một xe vẫn còn xe khác',
+        any: ['hong', 'sap', 'chet', 'con xe khac', 'van ban', 'du phong'],
+        nudge: 'Chuyện gì xảy ra khi một chiếc hỏng?',
+      },
+      {
+        label: 'Cần người chia khách',
+        any: ['chia', 'dieu phoi', 'chi duong', 'phan', 'huong dan'],
+        nudge: 'Ai quyết định khách sang xe nào?',
+      },
     ],
     sample:
       'Xe to gấp bốn có khi giá gấp bảy, mà nó hỏng là cả quán nghỉ. Mua nhiều xe nhỏ rẻ hơn, một chiếc hỏng thì mấy chiếc kia vẫn bán. Chỉ cần thêm một người đứng đầu ngõ chia khách cho đều, và người đó phải để ý xe nào hỏng để đừng chỉ khách sang.',
@@ -609,11 +637,23 @@ export const warmer: Lesson = {
     },
   ],
   readouts: [
-    readP95(350, 900),
+    readP95(3.5, 9),
     readError,
-    readShare('hit', 'Có sẵn trong tủ', 'Tỉ lệ trúng cache', (s) => s.ratio('trung', 'truot'), (v) => (v > 0.6 ? 'ok' : 'warn')),
+    readShare(
+      'hit',
+      'Có sẵn trong tủ',
+      'Tỉ lệ trúng cache',
+      (s) => s.ratio('trung', 'truot'),
+      (v) => (v > 0.6 ? 'ok' : 'warn'),
+    ),
     readUtil('bep', 'Bếp bận', 'Tải cơ sở dữ liệu'),
-    readShare('cu', 'Bán nhầm đồ cũ', 'Dữ liệu cũ (stale)', (s) => s.ratio('cu', 'tuoi', 30), (v) => (v < 0.03 ? 'ok' : v < 0.1 ? 'warn' : 'bad')),
+    readShare(
+      'cu',
+      'Bán nhầm đồ cũ',
+      'Dữ liệu cũ (stale)',
+      (s) => s.ratio('cu', 'tuoi', 30),
+      (v) => (v < 0.03 ? 'ok' : v < 0.1 ? 'warn' : 'bad'),
+    ),
   ],
   missions: [
     {
@@ -630,7 +670,12 @@ export const warmer: Lesson = {
       hint: 'Mỗi lần trượt tủ là một lần chạy vào bếp. Giảm trượt bằng tủ lớn hơn và để lâu hơn.',
       hold: 8,
       check: (s, snap) => s.num('khach') >= 4 && s.util('bep') < 0.6 && snap.okRate > 3 && s.t - s.changedAt > 6,
-      demo: [{ set: { tu: true, cho: 24, han: 40, khach: 4 }, say: 'Bếp thảnh thơi hẳn, vì đa số khách không còn chạm tới nó.' }],
+      demo: [
+        {
+          set: { tu: true, cho: 24, han: 40, khach: 4 },
+          say: 'Bếp thảnh thơi hẳn, vì đa số khách không còn chạm tới nó.',
+        },
+      ],
     },
     {
       id: 'khong-cu',
@@ -643,15 +688,25 @@ export const warmer: Lesson = {
         s.ratio('cu', 'tuoi', 10) < 0.03 &&
         s.recent('trung') > 12 &&
         s.t - s.changedAt > 10,
-      demo: [{ set: { tu: true, cho: 24, han: 40, xoa: true, khach: 4 }, say: 'Bếp đổi món là báo tủ bỏ phần cũ ngay.' }],
+      demo: [
+        { set: { tu: true, cho: 24, han: 40, xoa: true, khach: 4 }, say: 'Bếp đổi món là báo tủ bỏ phần cũ ngay.' },
+      ],
     },
   ],
   terms: [
     { shop: 'Tủ giữ nóng', tech: 'Cache', text: 'Bản sao đặt gần, lấy nhanh. Mất cũng không sao vì bản gốc vẫn còn.' },
-    { shop: 'Món có sẵn / phải vào bếp', tech: 'Cache hit / miss', text: 'Trúng hay trượt. Tỉ lệ trúng quyết định cache có đáng tiền hay không.' },
+    {
+      shop: 'Món có sẵn / phải vào bếp',
+      tech: 'Cache hit / miss',
+      text: 'Trúng hay trượt. Tỉ lệ trúng quyết định cache có đáng tiền hay không.',
+    },
     { shop: 'Hạn để trong tủ', tech: 'TTL', text: 'Time to live: sau bao lâu thì bản sao bị coi là hết hạn.' },
     { shop: 'Bỏ món lâu không ai gọi', tech: 'LRU', text: 'Hết chỗ thì bỏ thứ lâu nhất chưa được dùng.' },
-    { shop: 'Bếp báo tủ bỏ đồ cũ', tech: 'Cache invalidation', text: 'Xoá bản sao ngay khi bản gốc đổi. Nghe dễ, làm đúng ở mọi chỗ mới khó.' },
+    {
+      shop: 'Bếp báo tủ bỏ đồ cũ',
+      tech: 'Cache invalidation',
+      text: 'Xoá bản sao ngay khi bản gốc đổi. Nghe dễ, làm đúng ở mọi chỗ mới khó.',
+    },
   ],
   tradeoffs: [
     'TTL dài: nhanh và nhẹ bếp, nhưng khách có thể nhận dữ liệu cũ lâu hơn.',
@@ -660,7 +715,8 @@ export const warmer: Lesson = {
   ],
   myth: {
     wrong: 'Cứ thêm cache là hệ thống nhanh lên.',
-    right: 'Cache chỉ có ích khi người ta hỏi đi hỏi lại cùng một thứ. Dữ liệu ai cũng khác ai thì tỉ lệ trúng gần 0, còn thêm một chỗ để sai.',
+    right:
+      'Cache chỉ có ích khi người ta hỏi đi hỏi lại cùng một thứ. Dữ liệu ai cũng khác ai thì tỉ lệ trúng gần 0, còn thêm một chỗ để sai.',
   },
   code: {
     lang: 'ts',
@@ -682,10 +738,26 @@ async function doiGia(id: string, gia: number) {
   explain: {
     prompt: 'Giải thích tủ giữ nóng cho bà ngoại: nó giúp gì, và khi nào nó gây rắc rối?',
     ideas: [
-      { label: 'Để sẵn món hay gọi', any: ['lam san', 'de san', 'co san', 'hay goi', 'mon quen', 'pho bien'], nudge: 'Trong tủ có gì, và vì sao lại là những món đó?' },
-      { label: 'Khỏi chạy vào bếp', any: ['khoi', 'khong can', 'bep', 'do phai', 'nhanh'], nudge: 'Có tủ thì ai đỡ việc?' },
-      { label: 'Có thể bán nhầm đồ cũ', any: ['cu', 'nguoi', 'het han', 'thiu', 'doi cong thuc', 'doi gia', 'lau qua'], nudge: 'Điều gì xảy ra khi bếp đổi món mà tủ chưa biết?' },
-      { label: 'Tủ có hạn chỗ', any: ['cho', 'day', 'nho', 'chua duoc', 'gioi han'], nudge: 'Vì sao không cất hết mọi món vào tủ?' },
+      {
+        label: 'Để sẵn món hay gọi',
+        any: ['lam san', 'de san', 'co san', 'hay goi', 'mon quen', 'pho bien'],
+        nudge: 'Trong tủ có gì, và vì sao lại là những món đó?',
+      },
+      {
+        label: 'Khỏi chạy vào bếp',
+        any: ['khoi', 'khong can', 'bep', 'do phai', 'nhanh'],
+        nudge: 'Có tủ thì ai đỡ việc?',
+      },
+      {
+        label: 'Có thể bán nhầm đồ cũ',
+        any: ['cu', 'nguoi', 'het han', 'thiu', 'doi cong thuc', 'doi gia', 'lau qua'],
+        nudge: 'Điều gì xảy ra khi bếp đổi món mà tủ chưa biết?',
+      },
+      {
+        label: 'Tủ có hạn chỗ',
+        any: ['cho', 'day', 'nho', 'chua duoc', 'gioi han'],
+        nudge: 'Vì sao không cất hết mọi món vào tủ?',
+      },
     ],
     sample:
       'Món nào khách hay gọi thì cô làm sẵn vài phần để trong tủ cho nóng, khách hỏi là đưa liền, khỏi chạy vào bếp. Tủ nhỏ nên chỉ chứa được món quen. Mà để lâu quá, trong bếp đổi công thức rồi thì phần trong tủ thành đồ cũ, nên phải có hạn để hoặc bếp phải báo bỏ đi.',
@@ -829,10 +901,40 @@ export const spareStores: Lesson = {
     };
   },
   params: [
-    { id: 'khach', type: 'range', shop: 'Khách tới', tech: 'Lưu lượng', min: 1, max: 8, step: 0.5, def: 6, format: perSecond },
-    { id: 'ghi', type: 'range', shop: 'Phần khách đặt đơn mới', tech: 'Tỉ lệ ghi', min: 0, max: 60, step: 5, def: 15, format: (v) => `${v}%` },
+    {
+      id: 'khach',
+      type: 'range',
+      shop: 'Khách tới',
+      tech: 'Lưu lượng',
+      min: 1,
+      max: 8,
+      step: 0.5,
+      def: 6,
+      format: perSecond,
+    },
+    {
+      id: 'ghi',
+      type: 'range',
+      shop: 'Phần khách đặt đơn mới',
+      tech: 'Tỉ lệ ghi',
+      min: 0,
+      max: 60,
+      step: 5,
+      def: 15,
+      format: (v) => `${v}%`,
+    },
     { id: 'phu', type: 'range', shop: 'Số kho phụ', tech: 'Số bản sao đọc', min: 0, max: 4, step: 1, def: 0 },
-    { id: 'tre', type: 'range', shop: 'Chép sổ mất', tech: 'Độ trễ sao chép (lag)', min: 0, max: 6, step: 0.5, def: 3, format: (v) => `${dec(v)} giây` },
+    {
+      id: 'tre',
+      type: 'range',
+      shop: 'Chép sổ mất',
+      tech: 'Độ trễ sao chép (lag)',
+      min: 0,
+      max: 6,
+      step: 0.5,
+      def: 3,
+      format: (v) => `${dec(v)} giây`,
+    },
     {
       id: 'minh',
       type: 'toggle',
@@ -850,9 +952,15 @@ export const spareStores: Lesson = {
   ],
   readouts: [
     readError,
-    readP95(350, 900),
+    readP95(3.5, 9),
     readUtil('chinh', 'Kho chính bận', 'Tải primary'),
-    readShare('hut', 'Khách hỏi không thấy đơn', 'Đọc phải dữ liệu cũ', (s) => s.ratio('hut', 'dung', 20), (v) => (v < 0.02 ? 'ok' : 'warn')),
+    readShare(
+      'hut',
+      'Khách hỏi không thấy đơn',
+      'Đọc phải dữ liệu cũ',
+      (s) => s.ratio('hut', 'dung', 20),
+      (v) => (v < 0.02 ? 'ok' : 'warn'),
+    ),
   ],
   missions: [
     {
@@ -891,10 +999,22 @@ export const spareStores: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Kho chính', tech: 'Primary / Leader', text: 'Nơi duy nhất nhận ghi, nên mọi người thống nhất được thứ tự.' },
-    { shop: 'Kho phụ', tech: 'Read replica', text: 'Bản sao chỉ để đọc. Thêm bao nhiêu cũng không làm việc ghi nhanh lên.' },
+    {
+      shop: 'Kho chính',
+      tech: 'Primary / Leader',
+      text: 'Nơi duy nhất nhận ghi, nên mọi người thống nhất được thứ tự.',
+    },
+    {
+      shop: 'Kho phụ',
+      tech: 'Read replica',
+      text: 'Bản sao chỉ để đọc. Thêm bao nhiêu cũng không làm việc ghi nhanh lên.',
+    },
     { shop: 'Thời gian chép sổ', tech: 'Replication lag', text: 'Khoảng bản sao tụt lại so với bản chính.' },
-    { shop: 'Rồi sổ nào cũng giống nhau', tech: 'Eventual consistency', text: 'Tạm thời có thể lệch, nhưng nếu ngừng ghi thì cuối cùng mọi bản sẽ khớp.' },
+    {
+      shop: 'Rồi sổ nào cũng giống nhau',
+      tech: 'Eventual consistency',
+      text: 'Tạm thời có thể lệch, nhưng nếu ngừng ghi thì cuối cùng mọi bản sẽ khớp.',
+    },
     { shop: 'Đưa kho phụ lên thay', tech: 'Failover', text: 'Chọn một bản sao làm kho chính mới khi kho chính chết.' },
   ],
   tradeoffs: [
@@ -904,7 +1024,8 @@ export const spareStores: Lesson = {
   ],
   myth: {
     wrong: 'Có bản sao rồi thì không cần sao lưu (backup).',
-    right: 'Xoá nhầm một bảng ở kho chính thì bản sao cũng xoá theo trong tích tắc. Sao lưu là ảnh chụp quá khứ, bản sao thì không.',
+    right:
+      'Xoá nhầm một bảng ở kho chính thì bản sao cũng xoá theo trong tích tắc. Sao lưu là ảnh chụp quá khứ, bản sao thì không.',
   },
   code: {
     lang: 'ts',
@@ -924,9 +1045,21 @@ function chonKho(userId: string, viec: 'doc' | 'ghi') {
   explain: {
     prompt: 'Một khách vừa đặt bánh, hỏi lại thì được bảo "không có đơn". Giải thích cho họ chuyện gì đã xảy ra.',
     ideas: [
-      { label: 'Có một sổ chính và nhiều bản chép', any: ['ban chep', 'kho phu', 'chep', 'ban sao', 'so chinh', 'kho chinh'], nudge: 'Có mấy cuốn sổ?' },
-      { label: 'Chép mất thời gian', any: ['chua kip', 'mat thoi gian', 'cham', 'tre', 'mot luc', 'doi mot chut'], nudge: 'Vì sao bản chép lại thiếu đơn?' },
-      { label: 'Cách tránh: xem sổ chính khi vừa đặt', any: ['xem so chinh', 'kho chinh', 'vua dat', 'hoi kho chinh', 'doc o'], nudge: 'Làm sao để người vừa đặt không gặp cảnh này?' },
+      {
+        label: 'Có một sổ chính và nhiều bản chép',
+        any: ['ban chep', 'kho phu', 'chep', 'ban sao', 'so chinh', 'kho chinh'],
+        nudge: 'Có mấy cuốn sổ?',
+      },
+      {
+        label: 'Chép mất thời gian',
+        any: ['chua kip', 'mat thoi gian', 'cham', 'tre', 'mot luc', 'doi mot chut'],
+        nudge: 'Vì sao bản chép lại thiếu đơn?',
+      },
+      {
+        label: 'Cách tránh: xem sổ chính khi vừa đặt',
+        any: ['xem so chinh', 'kho chinh', 'vua dat', 'hoi kho chinh', 'doc o'],
+        nudge: 'Làm sao để người vừa đặt không gặp cảnh này?',
+      },
     ],
     sample:
       'Đơn của anh nằm trong sổ chính rồi. Người vừa trả lời anh lại đang cầm bản chép, mà bản chép chưa kịp cập nhật. Lần sau ai vừa đặt xong thì em sẽ mở sổ chính ra xem, còn người khác xem bản chép cho nhanh.',
@@ -1056,7 +1189,17 @@ export const districtStores: Lesson = {
     };
   },
   params: [
-    { id: 'khach', type: 'range', shop: 'Đơn mới', tech: 'Lưu lượng ghi', min: 1, max: 9, step: 0.5, def: 7, format: (v) => `${dec(v)} đơn/giây` },
+    {
+      id: 'khach',
+      type: 'range',
+      shop: 'Đơn mới',
+      tech: 'Lưu lượng ghi',
+      min: 1,
+      max: 9,
+      step: 0.5,
+      def: 7,
+      format: (v) => `${dec(v)} đơn/giây`,
+    },
     { id: 'kho', type: 'range', shop: 'Số kho', tech: 'Số shard', min: 1, max: 6, step: 1, def: 1 },
     {
       id: 'khoa',
@@ -1072,7 +1215,7 @@ export const districtStores: Lesson = {
   ],
   readouts: [
     readError,
-    readP95(350, 900),
+    readP95(3.5, 9),
     readShare(
       'nong',
       'Kho bận nhất',
@@ -1100,7 +1243,12 @@ export const districtStores: Lesson = {
         const u = [...s.nodes.keys()].filter((k) => k.startsWith('kho')).map((k) => s.util(k));
         return u.length >= 3 && Math.max(...u) > 0.9 && Math.min(...u) < 0.45 && s.t - s.changedAt > 5;
       },
-      demo: [{ set: { khach: 8, kho: 5, khoa: 'quan' }, say: 'Năm kho mà kho 1 vẫn ngập: thêm kho không cứu được khoá chia sai.' }],
+      demo: [
+        {
+          set: { khach: 8, kho: 5, khoa: 'quan' },
+          say: 'Năm kho mà kho 1 vẫn ngập: thêm kho không cứu được khoá chia sai.',
+        },
+      ],
     },
     {
       id: 'can-bang',
@@ -1121,11 +1269,31 @@ export const districtStores: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Xé sổ ra nhiều kho', tech: 'Sharding', text: 'Mỗi máy giữ một phần dữ liệu, nên cả ghi lẫn dung lượng đều mở rộng được.' },
-    { shop: 'Chia theo quận hay mã đơn', tech: 'Shard key', text: 'Trường dùng để quyết định dữ liệu nằm ở đâu. Chọn sai thì sửa rất đau.' },
-    { shop: 'Kho Quận 1 ngập đơn', tech: 'Hot shard', text: 'Một mảnh nhận quá nhiều việc, thêm mảnh khác cũng không giúp.' },
-    { shop: 'Hỏi mọi kho rồi gộp lại', tech: 'Scatter-gather', text: 'Câu hỏi không đi theo khoá chia thì phải hỏi tất cả, chậm bằng kho chậm nhất.' },
-    { shop: 'Thêm kho mà ít phải dọn sổ', tech: 'Consistent hashing', text: 'Cách băm giúp thêm một kho chỉ phải dời một phần nhỏ dữ liệu, thay vì xáo lại gần hết.' },
+    {
+      shop: 'Xé sổ ra nhiều kho',
+      tech: 'Sharding',
+      text: 'Mỗi máy giữ một phần dữ liệu, nên cả ghi lẫn dung lượng đều mở rộng được.',
+    },
+    {
+      shop: 'Chia theo quận hay mã đơn',
+      tech: 'Shard key',
+      text: 'Trường dùng để quyết định dữ liệu nằm ở đâu. Chọn sai thì sửa rất đau.',
+    },
+    {
+      shop: 'Kho Quận 1 ngập đơn',
+      tech: 'Hot shard',
+      text: 'Một mảnh nhận quá nhiều việc, thêm mảnh khác cũng không giúp.',
+    },
+    {
+      shop: 'Hỏi mọi kho rồi gộp lại',
+      tech: 'Scatter-gather',
+      text: 'Câu hỏi không đi theo khoá chia thì phải hỏi tất cả, chậm bằng kho chậm nhất.',
+    },
+    {
+      shop: 'Thêm kho mà ít phải dọn sổ',
+      tech: 'Consistent hashing',
+      text: 'Cách băm giúp thêm một kho chỉ phải dời một phần nhỏ dữ liệu, thay vì xáo lại gần hết.',
+    },
   ],
   tradeoffs: [
     'Chia theo quận: gom số liệu một quận rất nhanh, nhưng dễ có kho nóng.',
@@ -1134,7 +1302,8 @@ export const districtStores: Lesson = {
   ],
   myth: {
     wrong: 'Kho nóng thì cứ thêm kho.',
-    right: 'Nếu mọi đơn Quận 1 đều có cùng khoá thì chúng vẫn dồn vào một kho, dù bạn có một trăm kho. Phải đổi khoá, hoặc chẻ nhỏ khoá nóng.',
+    right:
+      'Nếu mọi đơn Quận 1 đều có cùng khoá thì chúng vẫn dồn vào một kho, dù bạn có một trăm kho. Phải đổi khoá, hoặc chẻ nhỏ khoá nóng.',
   },
   code: {
     lang: 'ts',
@@ -1151,10 +1320,26 @@ const khoaGhep = \`\${quan}#\${bam(maDon) % 8}\`;`,
   explain: {
     prompt: 'Giải thích vì sao năm kho chia theo quận vẫn nghẽn, còn năm kho chia đều thì không.',
     ideas: [
-      { label: 'Có quận đông hơn hẳn', any: ['quan 1', 'dong hon', 'khong deu', 'lech', 'nhieu don'], nudge: 'Đơn hàng có rải đều giữa các quận không?' },
-      { label: 'Kho đó phải làm một mình', any: ['mot minh', 'mot kho', 'don vao', 'ngap', 'qua tai', 'kho khac ranh', 'ngoi choi'], nudge: 'Những kho khác có giúp được kho Quận 1 không?' },
-      { label: 'Trộn theo mã thì rải đều', any: ['tron', 'deu', 'ngau nhien', 'ma don', 'rai'], nudge: 'Chia cách nào để kho nào cũng nhận gần bằng nhau?' },
-      { label: 'Cái giá: hỏi theo quận phải hỏi mọi kho', any: ['moi kho', 'tat ca', 'hoi het', 'gop lai', 'bao cao'], nudge: 'Chia đều rồi thì việc gì trở nên khó hơn?' },
+      {
+        label: 'Có quận đông hơn hẳn',
+        any: ['quan 1', 'dong hon', 'khong deu', 'lech', 'nhieu don'],
+        nudge: 'Đơn hàng có rải đều giữa các quận không?',
+      },
+      {
+        label: 'Kho đó phải làm một mình',
+        any: ['mot minh', 'mot kho', 'don vao', 'ngap', 'qua tai', 'kho khac ranh', 'ngoi choi'],
+        nudge: 'Những kho khác có giúp được kho Quận 1 không?',
+      },
+      {
+        label: 'Trộn theo mã thì rải đều',
+        any: ['tron', 'deu', 'ngau nhien', 'ma don', 'rai'],
+        nudge: 'Chia cách nào để kho nào cũng nhận gần bằng nhau?',
+      },
+      {
+        label: 'Cái giá: hỏi theo quận phải hỏi mọi kho',
+        any: ['moi kho', 'tat ca', 'hoi het', 'gop lai', 'bao cao'],
+        nudge: 'Chia đều rồi thì việc gì trở nên khó hơn?',
+      },
     ],
     sample:
       'Quận 1 đông gấp mấy lần quận khác, nên kho giữ Quận 1 phải làm một mình còn mấy kho kia ngồi chơi. Nếu bốc thăm theo mã đơn thì đơn Quận 1 rải ra khắp các kho, ai cũng bận vừa phải. Đổi lại, muốn đếm đơn của riêng Quận 1 thì phải hỏi tất cả các kho rồi cộng lại.',

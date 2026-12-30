@@ -23,7 +23,6 @@ const levelRate = (s: Sim): number => {
   return base * surge;
 };
 
-
 const TINY: Params = { muc: 0, xe: 1, kiot: false, tu: false, phu: 0, kho: 1, day: false };
 
 /** A sensible build for every size; drives the home page and the tests. */
@@ -287,7 +286,8 @@ export const street: Playable = {
     }
     for (const id of carts) {
       if (p.tu) links.push([id, 'tu']);
-      if (carts.indexOf(id) % 2 === 0) links.push([id, stores[Math.min(stores.length - 1, carts.indexOf(id) % stores.length)]!]);
+      if (carts.indexOf(id) % 2 === 0)
+        links.push([id, stores[Math.min(stores.length - 1, carts.indexOf(id) % stores.length)]!]);
       if (n < 5) links.push([id, p.day ? 'day' : 'lo']);
     }
 
@@ -326,12 +326,42 @@ export const street: Playable = {
       def: 0,
       format: (v) => LEVELS[v]!.label,
     },
-    { id: 'xe', type: 'range', shop: 'Số xe', tech: 'Số máy chủ', help: '3 triệu mỗi xe', min: 1, max: 10, step: 1, def: 1 },
+    {
+      id: 'xe',
+      type: 'range',
+      shop: 'Số xe',
+      tech: 'Số máy chủ',
+      help: '3 triệu mỗi xe',
+      min: 1,
+      max: 10,
+      step: 1,
+      def: 1,
+    },
     { id: 'kiot', type: 'toggle', shop: 'Ki-ốt gần nhà', tech: 'CDN', help: '4 triệu', def: false },
     { id: 'tu', type: 'toggle', shop: 'Tủ giữ nóng', tech: 'Cache', help: '4 triệu', def: false },
     { id: 'day', type: 'toggle', shop: 'Dây kẹp phiếu', tech: 'Message queue', help: '3 triệu', def: false },
-    { id: 'phu', type: 'range', shop: 'Kho phụ', tech: 'Bản sao đọc', help: '7 triệu mỗi kho', min: 0, max: 3, step: 1, def: 0 },
-    { id: 'kho', type: 'range', shop: 'Chia kho', tech: 'Số shard', help: '9 triệu mỗi kho', min: 1, max: 3, step: 1, def: 1 },
+    {
+      id: 'phu',
+      type: 'range',
+      shop: 'Kho phụ',
+      tech: 'Bản sao đọc',
+      help: '7 triệu mỗi kho',
+      min: 0,
+      max: 3,
+      step: 1,
+      def: 0,
+    },
+    {
+      id: 'kho',
+      type: 'range',
+      shop: 'Chia kho',
+      tech: 'Số shard',
+      help: '9 triệu mỗi kho',
+      min: 1,
+      max: 3,
+      step: 1,
+      def: 1,
+    },
   ],
   actions: [
     { id: 'viral', label: 'Lên báo, khách tăng vọt', run: (s) => void (s.mem.surgeUntil = s.t + 8) },
@@ -346,7 +376,7 @@ export const street: Playable = {
     },
     { id: 'sua-xe', label: 'Sửa hết xe', run: (s) => [...s.nodes.keys()].forEach((id) => s.revive(id)) },
   ],
-  readouts: [readError, readRate, readP95(450, 900), readCost()],
+  readouts: [readError, readRate, readP95(4.5, 9), readCost()],
   missions: levelMissions(),
 };
 

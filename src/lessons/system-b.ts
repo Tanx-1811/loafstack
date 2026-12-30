@@ -4,7 +4,7 @@ import { zipf } from '../sim/rng.ts';
 import {
   dec,
   money,
-  ms,
+  sec,
   pct,
   readCost,
   readCount,
@@ -139,13 +139,28 @@ export const ticketRail: Lesson = {
         : [['ngo', 'quay'], ...ovens.map((id): [string, string] => ['quay', id])],
       tick: (s) => {
         s.mem.peak = Math.max(s.mem.peak ?? 0, s.queue('day'));
-        if (s.mem.burstAt !== undefined && s.mem.drainedAt === undefined && s.t - s.mem.burstAt > 7 && s.queue('day') === 0)
+        if (
+          s.mem.burstAt !== undefined &&
+          s.mem.drainedAt === undefined &&
+          s.t - s.mem.burstAt > 7 &&
+          s.queue('day') === 0
+        )
           s.mem.drainedAt = s.t;
       },
     };
   },
   params: [
-    { id: 'khach', type: 'range', shop: 'Khách tới', tech: 'Lưu lượng nền', min: 0.5, max: 3, step: 0.1, def: 1.5, format: perSecond },
+    {
+      id: 'khach',
+      type: 'range',
+      shop: 'Khách tới',
+      tech: 'Lưu lượng nền',
+      min: 0.5,
+      max: 3,
+      step: 0.1,
+      def: 1.5,
+      format: perSecond,
+    },
     { id: 'day', type: 'toggle', shop: 'Căng dây kẹp phiếu', tech: 'Xử lý bất đồng bộ qua hàng đợi', def: false },
     { id: 'lo', type: 'range', shop: 'Số lò', tech: 'Số worker', min: 1, max: 6, step: 1, def: 3 },
     {
@@ -169,13 +184,19 @@ export const ticketRail: Lesson = {
   ],
   readouts: [
     readError,
-    readP95(300, 800),
-    readCount('day', 'Phiếu đang treo', 'Độ dài hàng đợi', (s) => s.queue('day'), (v) => (v < 12 ? 'ok' : 'warn')),
+    readP95(3, 8),
+    readCount(
+      'day',
+      'Phiếu đang treo',
+      'Độ dài hàng đợi',
+      (s) => s.queue('day'),
+      (v) => (v < 12 ? 'ok' : 'warn'),
+    ),
     {
       id: 'xong',
       shop: 'Từ kẹp phiếu đến ra lò',
       tech: 'Thời gian hoàn tất việc nền',
-      value: (s) => (s.p.day ? ms(s.average('phieu:time') * 100) : 'chờ tại quầy'),
+      value: (s) => (s.p.day ? sec(s.average('phieu:time')) : 'chờ tại quầy'),
     },
     readCount('mat', 'Phiếu bị mất', 'Tin nhắn mất', (s) => s.total('mat'), zeroIsGood),
   ],
@@ -185,7 +206,10 @@ export const ticketRail: Lesson = {
       text: 'Thả 30 khách xuống mà không một ai bỏ về.',
       hint: 'Lò không nhanh lên được. Hãy để quầy thôi đứng chờ lò, rồi mới bấm nút.',
       check: (s) =>
-        s.mem.burstAt !== undefined && s.t - s.mem.burstAt > 9 && s.totals.failed === s.mem.failedAtBurst && s.totals.ok > 25,
+        s.mem.burstAt !== undefined &&
+        s.t - s.mem.burstAt > 9 &&
+        s.totals.failed === s.mem.failedAtBurst &&
+        s.totals.ok > 25,
       demo: [
         { set: { day: true, lo: 3, khach: 1.5 }, say: 'Quầy chỉ ghi phiếu rồi thả khách đi.' },
         { wait: 2 },
@@ -197,10 +221,7 @@ export const ticketRail: Lesson = {
       text: 'Sau đợt 30 khách (dây treo trên 10 phiếu), gỡ sạch dây trong vòng 25 giây.',
       hint: 'Dây chỉ giúp hoãn việc. Muốn hết việc nhanh thì phải thêm lò.',
       check: (s) =>
-        Boolean(s.p.day) &&
-        s.mem.drainedAt !== undefined &&
-        s.mem.peak > 10 &&
-        s.mem.drainedAt - s.mem.burstAt < 25,
+        Boolean(s.p.day) && s.mem.drainedAt !== undefined && s.mem.peak > 10 && s.mem.drainedAt - s.mem.burstAt < 25,
       demo: [
         { set: { day: true, lo: 6, khach: 1.5 }, say: 'Sáu lò: tốc độ gỡ phiếu nhanh gấp ba lúc bình thường.' },
         { wait: 2 },
@@ -220,11 +241,31 @@ export const ticketRail: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Dây kẹp phiếu', tech: 'Message queue', text: 'Nơi giữ việc cần làm, tách người giao việc khỏi người làm việc. Ví dụ: RabbitMQ, SQS, BullMQ.' },
-    { shop: 'Thợ lò', tech: 'Consumer / Worker', text: 'Tiến trình lấy từng việc ra xử lý, thêm bớt tuỳ độ dài hàng đợi.' },
-    { shop: 'Nướng xong mới gỡ phiếu', tech: 'Acknowledgement', text: 'Báo "đã xong" thì tin mới bị xoá. Chết giữa chừng thì tin quay lại hàng.' },
-    { shop: 'Hai lò cùng làm một phiếu', tech: 'At-least-once', text: 'Tin có thể được giao hơn một lần, nên việc phải làm lại được mà không sao (idempotent).' },
-    { shop: 'Phiếu làm mãi không xong', tech: 'Dead letter queue', text: 'Thử vài lần vẫn hỏng thì cất sang chỗ riêng để người thật xem.' },
+    {
+      shop: 'Dây kẹp phiếu',
+      tech: 'Message queue',
+      text: 'Nơi giữ việc cần làm, tách người giao việc khỏi người làm việc. Ví dụ: RabbitMQ, SQS, BullMQ.',
+    },
+    {
+      shop: 'Thợ lò',
+      tech: 'Consumer / Worker',
+      text: 'Tiến trình lấy từng việc ra xử lý, thêm bớt tuỳ độ dài hàng đợi.',
+    },
+    {
+      shop: 'Nướng xong mới gỡ phiếu',
+      tech: 'Acknowledgement',
+      text: 'Báo "đã xong" thì tin mới bị xoá. Chết giữa chừng thì tin quay lại hàng.',
+    },
+    {
+      shop: 'Hai lò cùng làm một phiếu',
+      tech: 'At-least-once',
+      text: 'Tin có thể được giao hơn một lần, nên việc phải làm lại được mà không sao (idempotent).',
+    },
+    {
+      shop: 'Phiếu làm mãi không xong',
+      tech: 'Dead letter queue',
+      text: 'Thử vài lần vẫn hỏng thì cất sang chỗ riêng để người thật xem.',
+    },
   ],
   tradeoffs: [
     'Quầy trả lời nhanh và chịu được dồn khách, nhưng khách phải quay lại hỏi "bánh tôi xong chưa".',
@@ -254,10 +295,34 @@ new Worker('nuong', async (viec) => {
   explain: {
     prompt: 'Vì sao căng một sợi dây lại giúp quầy đỡ tắc, dù số lò vẫn vậy?',
     ideas: [
-      { label: 'Quầy không phải chờ lò', any: ['khong phai cho', 'khoi cho', 'khong cho', 'tiep nguoi', 'khong dung cho', 'khong bi ket', 'phai dung nhin'], nudge: 'Trước đây người thu ngân mất thời gian vào việc gì?' },
-      { label: 'Phiếu nằm chờ trên dây', any: ['treo', 'kep', 'nam cho', 'xep hang', 'tren day', 'de do'], nudge: 'Lúc đông, công việc dồn vào đâu?' },
-      { label: 'Lò làm dần khi rảnh', any: ['lam dan', 'khi ranh', 'tu tu', 'lan luot', 'ranh'], nudge: 'Thợ lò lấy việc lúc nào?' },
-      { label: 'Tổng việc không giảm', any: ['khong giam', 'van vay', 'van phai', 'khong nhanh hon', 'them lo', 'dai mai'], nudge: 'Dây có làm bánh chín nhanh hơn không?' },
+      {
+        label: 'Quầy không phải chờ lò',
+        any: [
+          'khong phai cho',
+          'khoi cho',
+          'khong cho',
+          'tiep nguoi',
+          'khong dung cho',
+          'khong bi ket',
+          'phai dung nhin',
+        ],
+        nudge: 'Trước đây người thu ngân mất thời gian vào việc gì?',
+      },
+      {
+        label: 'Phiếu nằm chờ trên dây',
+        any: ['treo', 'kep', 'nam cho', 'xep hang', 'tren day', 'de do'],
+        nudge: 'Lúc đông, công việc dồn vào đâu?',
+      },
+      {
+        label: 'Lò làm dần khi rảnh',
+        any: ['lam dan', 'khi ranh', 'tu tu', 'lan luot', 'ranh'],
+        nudge: 'Thợ lò lấy việc lúc nào?',
+      },
+      {
+        label: 'Tổng việc không giảm',
+        any: ['khong giam', 'van vay', 'van phai', 'khong nhanh hon', 'them lo', 'dai mai'],
+        nudge: 'Dây có làm bánh chín nhanh hơn không?',
+      },
     ],
     sample:
       'Trước kia cô thu ngân phải đứng nhìn lò nướng xong mới tính tiền cho người sau. Giờ cô ghi phiếu kẹp lên dây rồi tiếp người kế luôn, thợ lò rảnh thì gỡ xuống làm dần. Bánh không chín nhanh hơn, tổng việc vẫn vậy, chỉ là khách không bị kẹt ở quầy.',
@@ -392,7 +457,17 @@ export const cornerKiosks: Lesson = {
     ),
   }),
   params: [
-    { id: 'khach', type: 'range', shop: 'Khách cả nước', tech: 'Lưu lượng', min: 1, max: 8, step: 0.5, def: 5, format: perSecond },
+    {
+      id: 'khach',
+      type: 'range',
+      shop: 'Khách cả nước',
+      tech: 'Lưu lượng',
+      min: 1,
+      max: 8,
+      step: 0.5,
+      def: 5,
+      format: perSecond,
+    },
     { id: 'hn', type: 'toggle', shop: 'Ki-ốt Hà Nội', tech: 'Điểm biên Hà Nội', def: false },
     { id: 'dn', type: 'toggle', shop: 'Ki-ốt Đà Nẵng', tech: 'Điểm biên Đà Nẵng', def: false },
     { id: 'sg', type: 'toggle', shop: 'Ki-ốt Sài Gòn', tech: 'Điểm biên Sài Gòn', def: false },
@@ -409,18 +484,24 @@ export const cornerKiosks: Lesson = {
     },
   ],
   readouts: [
-    readP50(150, 260),
-    readP95(260, 420),
-    readShare('bien', 'Ki-ốt tự lo được', 'Tỉ lệ phục vụ ở biên', (s) => s.ratio('bien', 'goc'), (v) => (v > 0.5 ? 'ok' : 'warn')),
+    readP50(1.5, 2.6),
+    readP95(2.6, 4.2),
+    readShare(
+      'bien',
+      'Ki-ốt tự lo được',
+      'Tỉ lệ phục vụ ở biên',
+      (s) => s.ratio('bien', 'goc'),
+      (v) => (v > 0.5 ? 'ok' : 'warn'),
+    ),
     readCost(),
   ],
   missions: [
     {
       id: 'p50',
-      text: 'Đưa thời gian chờ thường gặp (p50) xuống dưới 130 ms, liền 6 giây.',
+      text: 'Đưa thời gian chờ thường gặp (p50) xuống dưới 1,3 giây, liền 6 giây.',
       hint: 'Người ở xa nhất chịu thiệt nhất. Đặt ki-ốt gần họ.',
       hold: 6,
-      check: (s, snap) => snap.p50 > 0 && snap.p50 < 130 && snap.okRate > 2 && s.num('tinh') <= 80,
+      check: (s, snap) => snap.p50 > 0 && snap.p50 < 1.3 && snap.okRate > 2 && s.num('tinh') <= 80,
       demo: [{ set: { hn: true, dn: true, sg: true, tinh: 80 }, say: 'Ba ki-ốt: đa số khách không phải đi xa nữa.' }],
     },
     {
@@ -429,22 +510,40 @@ export const cornerKiosks: Lesson = {
       hint: 'Ki-ốt chỉ giữ được thứ ai xem cũng giống nhau. Cần cả ba vùng và đủ nội dung tĩnh.',
       hold: 6,
       check: (s) => s.ratio('bien', 'goc') > 0.6 && s.recent('bien') > 15,
-      demo: [{ set: { hn: true, dn: true, sg: true, tinh: 90 }, say: 'Ki-ốt càng dùng càng ấm: món nào hỏi rồi thì có sẵn.' }],
+      demo: [
+        {
+          set: { hn: true, dn: true, sg: true, tinh: 90 },
+          say: 'Ki-ốt càng dùng càng ấm: món nào hỏi rồi thì có sẵn.',
+        },
+      ],
     },
     {
       id: 'p95',
-      text: 'Kéo cả nhóm chờ lâu nhất (p95) xuống dưới 200 ms, liền 6 giây.',
+      text: 'Kéo cả nhóm chờ lâu nhất (p95) xuống dưới 2 giây, liền 6 giây.',
       hint: 'p95 là những người vẫn phải về bếp. Muốn họ nhanh thì phải biến thêm nội dung thành thứ để sẵn được.',
       hold: 6,
-      check: (_s, snap) => snap.p95 > 0 && snap.p95 < 200 && snap.okRate > 2,
-      demo: [{ set: { hn: true, dn: true, sg: true, tinh: 100 }, say: 'Mọi thứ đều để sẵn được: chỉ lần hỏi đầu tiên mới về bếp.' }],
+      check: (_s, snap) => snap.p95 > 0 && snap.p95 < 2 && snap.okRate > 2,
+      demo: [
+        {
+          set: { hn: true, dn: true, sg: true, tinh: 100 },
+          say: 'Mọi thứ đều để sẵn được: chỉ lần hỏi đầu tiên mới về bếp.',
+        },
+      ],
     },
   ],
   terms: [
-    { shop: 'Ki-ốt vùng', tech: 'CDN edge', text: 'Máy đặt gần người dùng, giữ bản sao nội dung. Ví dụ: Cloudflare, CloudFront.' },
+    {
+      shop: 'Ki-ốt vùng',
+      tech: 'CDN edge',
+      text: 'Máy đặt gần người dùng, giữ bản sao nội dung. Ví dụ: Cloudflare, CloudFront.',
+    },
     { shop: 'Bếp chính', tech: 'Origin', text: 'Máy chủ gốc, nơi có bản đúng nhất.' },
     { shop: 'Thực đơn, hình ảnh', tech: 'Static content', text: 'Ai xem cũng giống nhau, để sẵn được lâu.' },
-    { shop: 'Giỏ hàng của riêng bạn', tech: 'Dynamic content', text: 'Mỗi người một khác, thường phải hỏi máy chủ gốc.' },
+    {
+      shop: 'Giỏ hàng của riêng bạn',
+      tech: 'Dynamic content',
+      text: 'Mỗi người một khác, thường phải hỏi máy chủ gốc.',
+    },
   ],
   tradeoffs: [
     'Ki-ốt giúp nhanh cho nội dung tĩnh. Phần động vẫn phải đi đường xa.',
@@ -473,9 +572,21 @@ Cache-Control: private, no-store`,
   explain: {
     prompt: 'Vì sao đặt ki-ốt ở Hà Nội lại nhanh hơn là mua cho bếp Sài Gòn một cái lò xịn hơn?',
     ideas: [
-      { label: 'Chậm là do đường xa', any: ['xa', 'duong', 'khoang cach', 'di lai', 'quang duong'], nudge: 'Khách Hà Nội mất thời gian ở đâu nhiều nhất?' },
-      { label: 'Ki-ốt để sẵn bản sao ở gần', any: ['gan', 'de san', 'ban sao', 'co san', 'giu san'], nudge: 'Ở ki-ốt có gì?' },
-      { label: 'Chỉ hợp với thứ ai xem cũng giống nhau', any: ['giong nhau', 'thuc don', 'hinh', 'chung', 'rieng', 'gio hang'], nudge: 'Có thứ gì không thể để ở ki-ốt?' },
+      {
+        label: 'Chậm là do đường xa',
+        any: ['xa', 'duong', 'khoang cach', 'di lai', 'quang duong'],
+        nudge: 'Khách Hà Nội mất thời gian ở đâu nhiều nhất?',
+      },
+      {
+        label: 'Ki-ốt để sẵn bản sao ở gần',
+        any: ['gan', 'de san', 'ban sao', 'co san', 'giu san'],
+        nudge: 'Ở ki-ốt có gì?',
+      },
+      {
+        label: 'Chỉ hợp với thứ ai xem cũng giống nhau',
+        any: ['giong nhau', 'thuc don', 'hinh', 'chung', 'rieng', 'gio hang'],
+        nudge: 'Có thứ gì không thể để ở ki-ốt?',
+      },
     ],
     sample:
       'Lò nhanh mấy thì từ Hà Nội vào Sài Gòn vẫn xa từng ấy đường. Đặt ki-ốt ngay Hà Nội, để sẵn thực đơn và hình ảnh thì khách xem liền. Nhưng chỉ để được thứ ai xem cũng giống nhau, còn giỏ hàng riêng của từng người thì vẫn phải hỏi bếp.',
@@ -573,7 +684,8 @@ export const lostSupplier: Lesson = {
         z: 0,
         shop: 'Nhà cung cấp chả',
         tech: 'API bên thứ ba',
-        about: 'Bạn không sửa được họ. Bình thường một cuộc gọi mất khoảng 190 ms. Khi gặp sự cố, họ nhấc máy rồi để bạn chờ dài cổ.',
+        about:
+          'Bạn không sửa được họ. Bình thường một cuộc gọi mất khoảng 1,9 giây. Khi gặp sự cố, họ nhấc máy rồi để bạn chờ dài cổ.',
         slots: 10,
         service: (_e, s) => (s.mem.suCo ? 12 : 0.3),
         queueCap: 200,
@@ -592,8 +704,27 @@ export const lostSupplier: Lesson = {
     },
   }),
   params: [
-    { id: 'cho', type: 'range', shop: 'Chờ điện thoại tối đa', tech: 'Timeout', min: 1, max: 15, step: 0.5, def: 15, format: (v) => ms(v * 100) },
-    { id: 'thu', type: 'range', shop: 'Gọi lại mấy lần', tech: 'Số lần thử lại (retry)', min: 0, max: 4, step: 1, def: 3 },
+    {
+      id: 'cho',
+      type: 'range',
+      shop: 'Chờ điện thoại tối đa',
+      tech: 'Timeout',
+      min: 1,
+      max: 15,
+      step: 0.5,
+      def: 15,
+      format: sec,
+    },
+    {
+      id: 'thu',
+      type: 'range',
+      shop: 'Gọi lại mấy lần',
+      tech: 'Số lần thử lại (retry)',
+      min: 0,
+      max: 4,
+      step: 1,
+      def: 3,
+    },
     {
       id: 'cau-dao',
       type: 'toggle',
@@ -601,7 +732,13 @@ export const lostSupplier: Lesson = {
       tech: 'Cầu dao (circuit breaker)',
       def: false,
     },
-    { id: 'thay', type: 'toggle', shop: 'Hết chả thì mời bánh trứng', tech: 'Phương án dự phòng (fallback)', def: false },
+    {
+      id: 'thay',
+      type: 'toggle',
+      shop: 'Hết chả thì mời bánh trứng',
+      tech: 'Phương án dự phòng (fallback)',
+      def: false,
+    },
   ],
   actions: [
     {
@@ -624,15 +761,27 @@ export const lostSupplier: Lesson = {
   ],
   readouts: [
     readError,
-    readShare('trung', 'Khách bánh trứng bỏ về', 'Lỗi ở phần không liên quan', (s) => s.errorOf('trung'), (v) => (v < 0.02 ? 'ok' : 'bad')),
-    readP95(400, 900),
+    readShare(
+      'trung',
+      'Khách bánh trứng bỏ về',
+      'Lỗi ở phần không liên quan',
+      (s) => s.errorOf('trung'),
+      (v) => (v < 0.02 ? 'ok' : 'bad'),
+    ),
+    readP95(4, 9),
     readCount('goi', 'Cuộc gọi tới nhà cung cấp', 'Request sang bên thứ ba (10 giây)', (s) => s.recent('goi')),
     {
       id: 'br',
       shop: 'Cầu dao',
       tech: 'Trạng thái breaker',
       value: (s) =>
-        !s.p['cau-dao'] ? 'chưa lắp' : s.mem.br === 'mo' ? 'đang ngắt' : s.mem.br === 'nua' ? 'thử lại một cuộc' : 'đang nối',
+        !s.p['cau-dao']
+          ? 'chưa lắp'
+          : s.mem.br === 'mo'
+            ? 'đang ngắt'
+            : s.mem.br === 'nua'
+              ? 'thử lại một cuộc'
+              : 'đang nối',
       tone: (s) => (!s.p['cau-dao'] ? undefined : s.mem.br === 'mo' ? 'warn' : 'ok'),
     },
   ],
@@ -640,21 +789,23 @@ export const lostSupplier: Lesson = {
     {
       id: 'co-lap',
       text: 'Trong lúc nhà cung cấp gặp sự cố, giữ khách bánh trứng gần như không ai bỏ về (dưới 3%), liền 8 giây.',
-      hint: 'Nhân viên bị giam bởi điện thoại. Đừng chờ lâu, đừng gọi lại mãi. Nhưng chờ dưới 200 ms thì ngày thường cũng hụt.',
+      hint: 'Nhân viên bị giam bởi điện thoại. Đừng chờ lâu, đừng gọi lại mãi. Nhưng chờ dưới 2 giây thì ngày thường cũng hụt.',
       hold: 8,
-      check: (s, snap) => Boolean(s.mem.suCo) && s.t - s.mem.suCoLuc > 12 && s.errorOf('trung') < 0.03 && snap.okRate > 1.3,
+      check: (s, snap) =>
+        Boolean(s.mem.suCo) && s.t - s.mem.suCoLuc > 12 && s.errorOf('trung') < 0.03 && snap.okRate > 1.3,
       demo: [
-        { set: { cho: 2.5, thu: 0 }, say: 'Chờ tối đa 250 ms, không gọi lại.' },
+        { set: { cho: 2.5, thu: 0 }, say: 'Chờ tối đa 2,5 giây, không gọi lại.' },
         { wait: 3 },
         { act: 'su-co', say: 'Bánh chả vẫn lỗi, nhưng bánh trứng không bị kéo theo.' },
       ],
     },
     {
       id: 'van-ban',
-      text: 'Vẫn trong sự cố, đưa tổng số khách bỏ về xuống dưới 5% và p95 dưới 300 ms, liền 8 giây.',
+      text: 'Vẫn trong sự cố, đưa tổng số khách bỏ về xuống dưới 5% và p95 dưới 3 giây, liền 8 giây.',
       hint: 'Có phương án thay thế thì khách không bỏ về. Có cầu dao thì khỏi mất công chờ mỗi lần.',
       hold: 8,
-      check: (s, snap) => Boolean(s.mem.suCo) && s.t - s.mem.suCoLuc > 12 && snap.err < 0.05 && snap.p95 < 300 && snap.okRate > 3,
+      check: (s, snap) =>
+        Boolean(s.mem.suCo) && s.t - s.mem.suCoLuc > 12 && snap.err < 0.05 && snap.p95 < 3 && snap.okRate > 3,
       demo: [
         { set: { cho: 2.5, thu: 0, 'cau-dao': true, thay: true }, say: 'Lắp cầu dao và có món thay thế.' },
         { wait: 3 },
@@ -675,11 +826,27 @@ export const lostSupplier: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Chờ điện thoại tối đa', tech: 'Timeout', text: 'Giới hạn thời gian chờ. Gọi ra ngoài mà không có timeout là một quả bom hẹn giờ.' },
-    { shop: 'Gọi lại', tech: 'Retry', text: 'Hữu ích với lỗi thoáng qua. Phải giãn cách tăng dần và thêm chút ngẫu nhiên để không ai cùng gọi một lúc.' },
-    { shop: 'Ngưng gọi một lúc', tech: 'Circuit breaker', text: 'Lỗi quá nhiều thì ngắt, trả lời ngay. Lâu lâu thử một cuộc, được thì nối lại.' },
+    {
+      shop: 'Chờ điện thoại tối đa',
+      tech: 'Timeout',
+      text: 'Giới hạn thời gian chờ. Gọi ra ngoài mà không có timeout là một quả bom hẹn giờ.',
+    },
+    {
+      shop: 'Gọi lại',
+      tech: 'Retry',
+      text: 'Hữu ích với lỗi thoáng qua. Phải giãn cách tăng dần và thêm chút ngẫu nhiên để không ai cùng gọi một lúc.',
+    },
+    {
+      shop: 'Ngưng gọi một lúc',
+      tech: 'Circuit breaker',
+      text: 'Lỗi quá nhiều thì ngắt, trả lời ngay. Lâu lâu thử một cuộc, được thì nối lại.',
+    },
     { shop: 'Mời món thay thế', tech: 'Fallback', text: 'Trả kết quả kém hơn một chút thay vì báo lỗi.' },
-    { shop: 'Nhân viên kẹt hết vì điện thoại', tech: 'Cascading failure', text: 'Một phần chậm giữ hết tài nguyên và kéo sập cả những phần không liên quan.' },
+    {
+      shop: 'Nhân viên kẹt hết vì điện thoại',
+      tech: 'Cascading failure',
+      text: 'Một phần chậm giữ hết tài nguyên và kéo sập cả những phần không liên quan.',
+    },
   ],
   tradeoffs: [
     'Timeout ngắn: thoát nhanh, nhưng dễ bỏ cuộc oan khi họ chỉ hơi chậm.',
@@ -688,7 +855,8 @@ export const lostSupplier: Lesson = {
   ],
   myth: {
     wrong: 'Dịch vụ kia chậm thì cùng lắm phần liên quan tới nó chậm theo.',
-    right: 'Người bán, luồng xử lý và kết nối là của chung. Một chỗ chờ lâu sẽ giữ hết chúng, và mọi phần khác đứng theo.',
+    right:
+      'Người bán, luồng xử lý và kết nối là của chung. Một chỗ chờ lâu sẽ giữ hết chúng, và mọi phần khác đứng theo.',
   },
   code: {
     lang: 'ts',
@@ -711,10 +879,26 @@ export const lostSupplier: Lesson = {
   explain: {
     prompt: 'Vì sao khách mua bánh trứng cũng không mua được, dù người mất tích là nhà cung cấp chả?',
     ideas: [
-      { label: 'Nhân viên bị kẹt vì chờ', any: ['cam dien thoai', 'cho dien thoai', 'ket', 'dung cho', 'cho mai', 'ban het'], nudge: 'Trong lúc chờ, nhân viên làm được việc khác không?' },
-      { label: 'Nhân viên là của chung', any: ['chung', 'het nguoi', 'khong con ai', 'nhan vien', 'nguoi ban'], nudge: 'Ai làm bánh trứng, ai làm bánh chả?' },
-      { label: 'Phải đặt giới hạn chờ', any: ['gioi han', 'cup may', 'chi cho', 'toi da', 'het gio', 'khong cho lau'], nudge: 'Quy định đơn giản nào giải thoát được nhân viên?' },
-      { label: 'Ngưng gọi hoặc có món thay thế', any: ['ngung goi', 'thoi goi', 'thay the', 'mon khac', 'banh trung', 'cau dao'], nudge: 'Đã biết họ không trả lời rồi thì nên làm gì?' },
+      {
+        label: 'Nhân viên bị kẹt vì chờ',
+        any: ['cam dien thoai', 'cho dien thoai', 'ket', 'dung cho', 'cho mai', 'ban het'],
+        nudge: 'Trong lúc chờ, nhân viên làm được việc khác không?',
+      },
+      {
+        label: 'Nhân viên là của chung',
+        any: ['chung', 'het nguoi', 'khong con ai', 'nhan vien', 'nguoi ban'],
+        nudge: 'Ai làm bánh trứng, ai làm bánh chả?',
+      },
+      {
+        label: 'Phải đặt giới hạn chờ',
+        any: ['gioi han', 'cup may', 'chi cho', 'toi da', 'het gio', 'khong cho lau'],
+        nudge: 'Quy định đơn giản nào giải thoát được nhân viên?',
+      },
+      {
+        label: 'Ngưng gọi hoặc có món thay thế',
+        any: ['ngung goi', 'thoi goi', 'thay the', 'mon khac', 'banh trung', 'cau dao'],
+        nudge: 'Đã biết họ không trả lời rồi thì nên làm gì?',
+      },
     ],
     sample:
       'Mấy nhân viên đều đang cầm điện thoại chờ nhà cung cấp chả, nên không còn ai đứng làm bánh trứng. Phải quy định chỉ chờ một lát rồi cúp máy. Gọi hụt nhiều lần thì thôi khỏi gọi nữa một lúc, mời khách ăn món khác, lâu lâu mới gọi thử xem họ làm việc lại chưa.',
@@ -861,7 +1045,17 @@ export const rushHour: Lesson = {
   },
   params: [
     { id: 'tu', type: 'toggle', shop: 'Tự gọi thêm, tự cho về', tech: 'Autoscaling', def: false },
-    { id: 'so', type: 'range', shop: 'Số xe thuê cố định', tech: 'Số máy cố định', help: 'Chỉ dùng khi tắt tự động.', min: 1, max: FLEET, step: 1, def: 3 },
+    {
+      id: 'so',
+      type: 'range',
+      shop: 'Số xe thuê cố định',
+      tech: 'Số máy cố định',
+      help: 'Chỉ dùng khi tắt tự động.',
+      min: 1,
+      max: FLEET,
+      step: 1,
+      def: 3,
+    },
     {
       id: 'muc',
       type: 'range',
@@ -873,8 +1067,28 @@ export const rushHour: Lesson = {
       def: 95,
       format: (v) => `${v}%`,
     },
-    { id: 'toi-thieu', type: 'range', shop: 'Luôn giữ ít nhất', tech: 'Số máy tối thiểu', min: 1, max: 4, step: 1, def: 1, format: (v) => `${v} xe` },
-    { id: 'don', type: 'range', shop: 'Dọn xe ra mất', tech: 'Thời gian khởi động', min: 0, max: 8, step: 0.5, def: 6, format: seconds },
+    {
+      id: 'toi-thieu',
+      type: 'range',
+      shop: 'Luôn giữ ít nhất',
+      tech: 'Số máy tối thiểu',
+      min: 1,
+      max: 4,
+      step: 1,
+      def: 1,
+      format: (v) => `${v} xe`,
+    },
+    {
+      id: 'don',
+      type: 'range',
+      shop: 'Dọn xe ra mất',
+      tech: 'Thời gian khởi động',
+      min: 0,
+      max: 8,
+      step: 0.5,
+      def: 6,
+      format: seconds,
+    },
   ],
   readouts: [
     readError,
@@ -907,7 +1121,9 @@ export const rushHour: Lesson = {
       text: 'Bật tự động, qua trọn một chu kỳ với lỗi dưới 3% mà trung bình không quá 6 xe.',
       hint: 'Gọi xe sớm hơn (mức mục tiêu thấp hơn), giữ sẵn vài xe, và làm xe dọn ra nhanh hơn.',
       check: (s) => Boolean(s.p.tu) && Boolean(s.mem.last) && s.mem.last.err < 0.03 && s.mem.last.carts <= 6,
-      demo: [{ set: { tu: true, muc: 60, 'toi-thieu': 3, don: 1 }, say: 'Gọi thêm từ mức 60%, xe dọn ra trong 1 giây.' }],
+      demo: [
+        { set: { tu: true, muc: 60, 'toi-thieu': 3, don: 1 }, say: 'Gọi thêm từ mức 60%, xe dọn ra trong 1 giây.' },
+      ],
     },
     {
       id: 'qua-tre',
@@ -918,10 +1134,26 @@ export const rushHour: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Tự gọi thêm xe', tech: 'Autoscaling', text: 'Thêm bớt máy theo một chỉ số: mức sử dụng CPU, độ dài hàng đợi, số yêu cầu.' },
-    { shop: 'Dọn xe ra', tech: 'Cold start', text: 'Khoảng từ lúc xin máy tới lúc máy phục vụ được: bật máy, tải ứng dụng, làm nóng cache.' },
-    { shop: 'Đừng gọi rồi cho về liên tục', tech: 'Cooldown', text: 'Khoảng nghỉ giữa hai lần co giãn để hệ thống khỏi giật cục.' },
-    { shop: 'Biết năm giờ sẽ đông', tech: 'Scheduled scaling', text: 'Lịch đã biết trước thì tăng máy trước giờ, khỏi đợi chỉ số báo.' },
+    {
+      shop: 'Tự gọi thêm xe',
+      tech: 'Autoscaling',
+      text: 'Thêm bớt máy theo một chỉ số: mức sử dụng CPU, độ dài hàng đợi, số yêu cầu.',
+    },
+    {
+      shop: 'Dọn xe ra',
+      tech: 'Cold start',
+      text: 'Khoảng từ lúc xin máy tới lúc máy phục vụ được: bật máy, tải ứng dụng, làm nóng cache.',
+    },
+    {
+      shop: 'Đừng gọi rồi cho về liên tục',
+      tech: 'Cooldown',
+      text: 'Khoảng nghỉ giữa hai lần co giãn để hệ thống khỏi giật cục.',
+    },
+    {
+      shop: 'Biết năm giờ sẽ đông',
+      tech: 'Scheduled scaling',
+      text: 'Lịch đã biết trước thì tăng máy trước giờ, khỏi đợi chỉ số báo.',
+    },
   ],
   tradeoffs: [
     'Mức mục tiêu thấp: an toàn hơn, trả tiền nhiều hơn.',
@@ -930,7 +1162,8 @@ export const rushHour: Lesson = {
   ],
   myth: {
     wrong: 'Bật autoscaling là khỏi lo quá tải.',
-    right: 'Nó phản ứng với chuyện đã xảy ra. Lưu lượng tăng nhanh hơn thời gian khởi động thì vẫn phải có phần dư sẵn, hàng đợi hoặc giới hạn lượt.',
+    right:
+      'Nó phản ứng với chuyện đã xảy ra. Lưu lượng tăng nhanh hơn thời gian khởi động thì vẫn phải có phần dư sẵn, hàng đợi hoặc giới hạn lượt.',
   },
   code: {
     lang: 'yaml',
@@ -951,9 +1184,21 @@ spec:
   explain: {
     prompt: 'Vì sao có hệ thống tự gọi thêm xe rồi mà lúc năm giờ khách vẫn bỏ về?',
     ideas: [
-      { label: 'Xe cần thời gian để ra tới nơi', any: ['mat thoi gian', 'mat mot luc', 'don xe', 'bay hang', 'chua kip', 'cham', 'tre', 'moi toi', 'toi noi'], nudge: 'Từ lúc gọi tới lúc bán được bánh thì sao?' },
-      { label: 'Khách tới nhanh hơn', any: ['nhanh hon', 'don toi', 'cung luc', 'cung mot luc', 'ua ra', 'un un', 'dot ngot', 'vai giay'], nudge: 'Khách tới nhanh cỡ nào so với xe?' },
-      { label: 'Phải gọi sớm hoặc giữ sẵn vài xe', any: ['goi som', 'giu san', 'du phong', 'truoc', 'du san'], nudge: 'Bạn sẽ đổi quy tắc ra sao?' },
+      {
+        label: 'Xe cần thời gian để ra tới nơi',
+        any: ['mat thoi gian', 'mat mot luc', 'don xe', 'bay hang', 'chua kip', 'cham', 'tre', 'moi toi', 'toi noi'],
+        nudge: 'Từ lúc gọi tới lúc bán được bánh thì sao?',
+      },
+      {
+        label: 'Khách tới nhanh hơn',
+        any: ['nhanh hon', 'don toi', 'cung luc', 'cung mot luc', 'ua ra', 'un un', 'dot ngot', 'vai giay'],
+        nudge: 'Khách tới nhanh cỡ nào so với xe?',
+      },
+      {
+        label: 'Phải gọi sớm hoặc giữ sẵn vài xe',
+        any: ['goi som', 'giu san', 'du phong', 'truoc', 'du san'],
+        nudge: 'Bạn sẽ đổi quy tắc ra sao?',
+      },
     ],
     sample:
       'Từ lúc gọi tới lúc xe bày hàng xong mất một lúc, mà năm giờ thì người ta ùa ra cùng một lúc. Xe tới nơi thì khách đã bỏ đi. Nên phải gọi thêm từ lúc mới hơi đông, và lúc nào cũng giữ sẵn vài xe.',
@@ -961,12 +1206,7 @@ spec:
   quiz: [
     {
       q: 'Máy mất 4 phút để sẵn sàng, còn lưu lượng gấp đôi trong 1 phút vào đúng 9 giờ mỗi sáng. Cách nào hợp lý nhất?',
-      options: [
-        'Tăng mức mục tiêu lên 95%',
-        'Đặt lịch tăng máy từ 8 giờ 50',
-        'Giảm số máy tối thiểu',
-        'Tắt co giãn',
-      ],
+      options: ['Tăng mức mục tiêu lên 95%', 'Đặt lịch tăng máy từ 8 giờ 50', 'Giảm số máy tối thiểu', 'Tắt co giãn'],
       answer: 1,
       why: 'Đã biết giờ thì đừng chờ chỉ số báo. Tăng trước 10 phút là kịp khởi động.',
     },
@@ -983,7 +1223,12 @@ spec:
     },
     {
       q: 'Worker xử lý hàng đợi nên co giãn theo chỉ số nào?',
-      options: ['Số người đang xem trang chủ', 'Độ dài hàng đợi hoặc tuổi của việc cũ nhất', 'Dung lượng ổ cứng', 'Số dòng mã'],
+      options: [
+        'Số người đang xem trang chủ',
+        'Độ dài hàng đợi hoặc tuổi của việc cũ nhất',
+        'Dung lượng ổ cứng',
+        'Số dòng mã',
+      ],
       answer: 1,
       why: 'Worker có thể đang chờ mạng nên CPU thấp dù việc tồn đọng nhiều. Hàng đợi mới phản ánh đúng việc chưa làm.',
     },
@@ -1151,9 +1396,35 @@ export const hundredMillion: Lesson = {
     ],
   }),
   params: [
-    { id: 'khach', type: 'range', shop: 'Khách mỗi miền', tech: 'Lưu lượng mỗi vùng', min: 1, max: 4, step: 0.5, def: 2.5, format: perSecond },
-    { id: 'xe', type: 'range', shop: 'Số xe mỗi miền', tech: 'Công suất mỗi vùng', help: 'Mỗi xe hai người bán.', min: 1, max: 6, step: 1, def: 3 },
-    { id: 'chuyen', type: 'toggle', shop: 'Miền nào sập thì đưa khách sang miền gần nhất', tech: 'Chuyển vùng qua DNS', def: false },
+    {
+      id: 'khach',
+      type: 'range',
+      shop: 'Khách mỗi miền',
+      tech: 'Lưu lượng mỗi vùng',
+      min: 1,
+      max: 4,
+      step: 0.5,
+      def: 2.5,
+      format: perSecond,
+    },
+    {
+      id: 'xe',
+      type: 'range',
+      shop: 'Số xe mỗi miền',
+      tech: 'Công suất mỗi vùng',
+      help: 'Mỗi xe hai người bán.',
+      min: 1,
+      max: 6,
+      step: 1,
+      def: 3,
+    },
+    {
+      id: 'chuyen',
+      type: 'toggle',
+      shop: 'Miền nào sập thì đưa khách sang miền gần nhất',
+      tech: 'Chuyển vùng qua DNS',
+      def: false,
+    },
     {
       id: 'dns',
       type: 'range',
@@ -1192,9 +1463,15 @@ export const hundredMillion: Lesson = {
   readouts: [
     readError,
     readRate,
-    readP95(350, 700),
+    readP95(3.5, 7),
     readCount('tu-choi', 'Đơn bị từ chối vì đứt cáp', 'Lỗi do chọn CP', (s) => s.recent('tu-choi')),
-    readCount('xung-dot', 'Đơn bán trùng', 'Xung đột do chọn AP', (s) => s.recent('xung-dot'), (v) => (v ? 'warn' : 'ok')),
+    readCount(
+      'xung-dot',
+      'Đơn bán trùng',
+      'Xung đột do chọn AP',
+      (s) => s.recent('xung-dot'),
+      (v) => (v ? 'warn' : 'ok'),
+    ),
     {
       id: 'cost',
       shop: 'Tiền thuê mỗi tháng',
@@ -1221,7 +1498,8 @@ export const hundredMillion: Lesson = {
       text: 'Cắt cáp miền Nam và giữ lỗi dưới 3%, liền 8 giây.',
       hint: 'Muốn ai cũng được phục vụ thì phải chấp nhận có đơn bán trùng.',
       hold: 8,
-      check: (s, snap) => Boolean(s.mem.cut) && s.t - s.mem.cutAt > 10 && s.p.cap === 'ap' && snap.err < 0.03 && snap.okRate > 4,
+      check: (s, snap) =>
+        Boolean(s.mem.cut) && s.t - s.mem.cutAt > 10 && s.p.cap === 'ap' && snap.err < 0.03 && snap.okRate > 4,
       demo: [
         { set: { cap: 'ap', xe: 4, khach: 2.5 }, say: 'Chọn AP: cứ bán, gỡ rối sau.' },
         { wait: 3 },
@@ -1234,7 +1512,12 @@ export const hundredMillion: Lesson = {
       hint: 'Chọn CP rồi nhìn tỉ lệ lỗi: đó là cái giá.',
       hold: 8,
       check: (s, snap) =>
-        Boolean(s.mem.cut) && s.t - s.mem.cutAt > 10 && s.p.cap === 'cp' && s.recent('xung-dot') === 0 && s.recent('tu-choi') >= 3 && snap.okRate > 4,
+        Boolean(s.mem.cut) &&
+        s.t - s.mem.cutAt > 10 &&
+        s.p.cap === 'cp' &&
+        s.recent('xung-dot') === 0 &&
+        s.recent('tu-choi') >= 3 &&
+        snap.okRate > 4,
       demo: [
         { set: { cap: 'cp', xe: 4, khach: 2.5 }, say: 'Chọn CP: không chắc thì không bán.' },
         { wait: 3 },
@@ -1243,10 +1526,22 @@ export const hundredMillion: Lesson = {
     },
   ],
   terms: [
-    { shop: 'Mỗi miền một tổng kho', tech: 'Multi-region', text: 'Chạy hệ thống ở nhiều vùng địa lý để gần khách và để không chết cùng lúc.' },
+    {
+      shop: 'Mỗi miền một tổng kho',
+      tech: 'Multi-region',
+      text: 'Chạy hệ thống ở nhiều vùng địa lý để gần khách và để không chết cùng lúc.',
+    },
     { shop: 'Dư sức gánh miền khác', tech: 'N+1 capacity', text: 'Mất một phần mà phần còn lại vẫn đủ.' },
-    { shop: 'Cáp đứt, hai bên vẫn sống', tech: 'Network partition', text: 'Chữ P trong CAP. Với hệ thống phân tán thì đây là chuyện sẽ xảy ra, không phải thứ được chọn.' },
-    { shop: 'Thà từ chối / cứ bán', tech: 'CP / AP', text: 'Khi mạng bị chia cắt, hoặc giữ nhất quán và từ chối một số yêu cầu, hoặc luôn trả lời và chấp nhận lệch tạm thời.' },
+    {
+      shop: 'Cáp đứt, hai bên vẫn sống',
+      tech: 'Network partition',
+      text: 'Chữ P trong CAP. Với hệ thống phân tán thì đây là chuyện sẽ xảy ra, không phải thứ được chọn.',
+    },
+    {
+      shop: 'Thà từ chối / cứ bán',
+      tech: 'CP / AP',
+      text: 'Khi mạng bị chia cắt, hoặc giữ nhất quán và từ chối một số yêu cầu, hoặc luôn trả lời và chấp nhận lệch tạm thời.',
+    },
   ],
   tradeoffs: [
     'Dư công suất ở mỗi vùng nghĩa là lúc bình thường phần lớn máy ngồi chơi. Đó là phí bảo hiểm.',
@@ -1255,7 +1550,8 @@ export const hundredMillion: Lesson = {
   ],
   myth: {
     wrong: 'CAP nghĩa là chọn 2 trong 3, nên cứ chọn C và A.',
-    right: 'Mạng đứt là việc ngoài ý muốn, bạn không "không chọn P" được. CAP chỉ hỏi: khi mạng đứt, bạn bỏ C hay bỏ A? Lúc mạng bình thường bạn có cả hai.',
+    right:
+      'Mạng đứt là việc ngoài ý muốn, bạn không "không chọn P" được. CAP chỉ hỏi: khi mạng đứt, bạn bỏ C hay bỏ A? Lúc mạng bình thường bạn có cả hai.',
   },
   code: {
     lang: 'text',
@@ -1270,10 +1566,26 @@ mỗi đơn 1 KB × 20 triệu đơn   ≈ 20 GB/ngày ≈ 7 TB/năm`,
   explain: {
     prompt: 'Cáp đứt, miền Nam còn đúng một ổ cuối. Giải thích hai lựa chọn và cái giá của mỗi bên.',
     ideas: [
-      { label: 'Không hỏi được miền khác', any: ['khong hoi duoc', 'dut', 'khong lien lac', 'khong biet', 'mat lien lac'], nudge: 'Vì sao miền Nam không chắc chắn ổ bánh còn hay hết?' },
-      { label: 'Cứ bán: có thể bán trùng', any: ['ban trung', 'hai nguoi', 'xin loi', 'trung', 'ban hai lan'], nudge: 'Cứ bán thì rủi ro là gì?' },
-      { label: 'Từ chối: đúng nhưng mất khách', any: ['tu choi', 'mat khach', 'khong ban', 'bo ve', 'doi'], nudge: 'Từ chối thì mất gì?' },
-      { label: 'Tuỳ món mà chọn', any: ['tuy', 'tien', 'quan trong', 'phu thuoc', 'luot thich', 'truong hop'], nudge: 'Có phải lúc nào cũng chọn giống nhau không?' },
+      {
+        label: 'Không hỏi được miền khác',
+        any: ['khong hoi duoc', 'dut', 'khong lien lac', 'khong biet', 'mat lien lac'],
+        nudge: 'Vì sao miền Nam không chắc chắn ổ bánh còn hay hết?',
+      },
+      {
+        label: 'Cứ bán: có thể bán trùng',
+        any: ['ban trung', 'hai nguoi', 'xin loi', 'trung', 'ban hai lan'],
+        nudge: 'Cứ bán thì rủi ro là gì?',
+      },
+      {
+        label: 'Từ chối: đúng nhưng mất khách',
+        any: ['tu choi', 'mat khach', 'khong ban', 'bo ve', 'doi'],
+        nudge: 'Từ chối thì mất gì?',
+      },
+      {
+        label: 'Tuỳ món mà chọn',
+        any: ['tuy', 'tien', 'quan trong', 'phu thuoc', 'luot thich', 'truong hop'],
+        nudge: 'Có phải lúc nào cũng chọn giống nhau không?',
+      },
     ],
     sample:
       'Cáp đứt nên miền Nam không hỏi được miền Bắc đã bán ổ cuối chưa. Cứ bán thì khách vui, nhưng lỡ bán trùng thì phải xin lỗi và hoàn tiền một người. Từ chối thì sổ sách luôn đúng, nhưng mất khách. Tuỳ món mà chọn: chuyện tiền bạc thì thà từ chối, chuyện bấm thích thì cứ cho qua.',

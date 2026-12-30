@@ -14,8 +14,6 @@ import type {
 
 /** Fixed step: results do not depend on the frame rate. */
 export const DT = 1 / 30;
-/** One simulated second stands for this many milliseconds in a real system. */
-export const MS_PER_SECOND = 100;
 /** Rolling window used by every "right now" number. */
 export const WINDOW = 10;
 
@@ -321,8 +319,8 @@ export class Sim {
       inRate: this.arrivals.length / span,
       okRate: ok / span,
       err: this.done.length ? (this.done.length - ok) / this.done.length : 0,
-      p50: at(0.5) * MS_PER_SECOND,
-      p95: at(0.95) * MS_PER_SECOND,
+      p50: at(0.5),
+      p95: at(0.95),
       inflight,
       ok: this.totals.ok,
       failed: this.totals.failed,

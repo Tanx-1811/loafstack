@@ -32,7 +32,10 @@ const SEEDS = [7, 21, 99];
 describe.each(LESSONS.map((l) => [l.id, l] as const))('%s', (_id, lesson) => {
   it.each(lesson.missions.map((m) => [m.id, m] as const))('lời giải mẫu hoàn thành nhiệm vụ "%s"', (_m, mission) => {
     const times = SEEDS.map((seed) => play(lesson, mission, true, seed));
-    expect(times.every((t) => t !== null), `thời điểm xong: ${times}`).toBe(true);
+    expect(
+      times.every((t) => t !== null),
+      `thời điểm xong: ${times}`,
+    ).toBe(true);
   });
 
   it.each(lesson.missions.map((m) => [m.id, m] as const))('không tự xong "%s" khi chưa làm gì', (_m, mission) => {
@@ -43,7 +46,10 @@ describe.each(LESSONS.map((l) => [l.id, l] as const))('%s', (_id, lesson) => {
 describe('phố của bạn', () => {
   it.each(street.missions.map((m) => [m.id, m] as const))('dàn dựng mẫu chịu được "%s"', (_m, mission) => {
     const times = SEEDS.map((seed) => play(street, mission, true, seed));
-    expect(times.every((t) => t !== null), `thời điểm xong: ${times}`).toBe(true);
+    expect(
+      times.every((t) => t !== null),
+      `thời điểm xong: ${times}`,
+    ).toBe(true);
   });
 
   it('một xe không chịu nổi 100 triệu khách', () => {
