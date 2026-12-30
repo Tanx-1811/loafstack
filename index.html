@@ -8,7 +8,7 @@
       name="description"
       content="Học System Design, CI/CD và bảo mật API bằng cách vận hành một xe bánh mì 3D, từ 10 tới 100 triệu khách. Miễn phí, tiếng Việt, không cần tài khoản."
     />
-    <meta name="theme-color" content="#1f49cc" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:title" content="Loafstack: học System Design qua một xe bánh mì 3D" />
     <meta
       property="og:description"
@@ -24,10 +24,14 @@
           s = JSON.parse(localStorage.getItem('loafstack:v1')).state;
         } catch (e) {}
         var t = s.theme || 'auto';
-        var size = { large: '112.5%', huge: '125%' }[s.text];
+        var size = { small: '100%', large: '115%', huge: '125%' }[s.text];
         if (size) document.documentElement.style.fontSize = size;
         var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        try {
+          document.documentElement.style.cssText +=
+            ';' + JSON.parse(localStorage.getItem('loafstack:look'))[dark ? 'dark' : 'light'];
+        } catch (e) {}
       })();
     </script>
   </head>

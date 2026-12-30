@@ -1,10 +1,10 @@
 import { street } from '../lessons/street.ts';
 import type { Session } from '../state/session.ts';
+import { Crumb } from './bits.tsx';
 import { useSession } from './hooks.ts';
 import { Missions } from './Missions.tsx';
 import { PlayPanel } from './PlayPanel.tsx';
 import { PlayStage } from './PlayStage.tsx';
-import { Crumb } from './Practice.tsx';
 import { usePlay } from './usePlay.ts';
 import { Split } from './Split.tsx';
 

@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { cssOf, tokens } from '../state/look.ts';
 import { useProgress } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
 
@@ -24,6 +25,22 @@ export function useDark(): boolean {
   const theme = useProgress((s) => s.theme);
   const system = useMedia('(prefers-color-scheme: dark)');
   return theme === 'dark' || (theme === 'auto' && system);
+}
+
+/** Puts the chosen colours on the page, and leaves a copy for index.html to use before anything is drawn. */
+export function useLook(dark: boolean): void {
+  const look = useProgress((s) => s.look);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    const vars = tokens(look, dark);
+    for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--paper']!);
+    localStorage.setItem(
+      'loafstack:look',
+      JSON.stringify({ light: cssOf(tokens(look, false)), dark: cssOf(tokens(look, true)) }),
+    );
+  }, [look, dark]);
 }
 
 /** The page address after the #, split into path and settings. */

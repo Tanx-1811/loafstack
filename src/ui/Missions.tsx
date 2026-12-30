@@ -1,8 +1,9 @@
-import { Check, Lightbulb, Wand2 } from 'lucide-react';
+import { Lightbulb, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Mission } from '../lessons/types.ts';
 import { useProgress } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
+import { Ring } from './bits.tsx';
 import { useSession } from './hooks.ts';
 import { Rich } from './Rich.tsx';
 
@@ -75,7 +76,10 @@ function Row({
   return (
     <li className={`mission${done ? ' is-done' : ''}${open ? ' is-open' : ''}`}>
       <button type="button" className="mission-head" aria-expanded={open} onClick={onToggle}>
-        <Ring progress={progress} done={done} />
+        <Ring
+          progress={progress}
+          label={done ? 'Đã xong' : progress > 0 ? `Đang giữ, ${Math.round(progress * 100)}%` : 'Chưa xong'}
+        />
         <span>{mission.text}</span>
       </button>
       {open && (
@@ -96,33 +100,5 @@ function Row({
         </div>
       )}
     </li>
-  );
-}
-
-function Ring({ progress, done }: { progress: number; done: boolean }) {
-  const r = 10;
-  const length = 2 * Math.PI * r;
-  return (
-    <span
-      className="ring"
-      role="img"
-      aria-label={done ? 'Đã xong' : progress > 0 ? `Đang giữ, ${Math.round(progress * 100)}%` : 'Chưa xong'}
-    >
-      <svg viewBox="0 0 26 26" width="26" height="26" aria-hidden>
-        <circle cx="13" cy="13" r={r} className="ring-track" />
-        {!done && progress > 0 && (
-          <circle
-            cx="13"
-            cy="13"
-            r={r}
-            className="ring-fill"
-            strokeDasharray={`${length * progress} ${length}`}
-            transform="rotate(-90 13 13)"
-          />
-        )}
-        {done && <circle cx="13" cy="13" r="12" className="ring-done" />}
-      </svg>
-      {done && <Check size={16} strokeWidth={3} aria-hidden />}
-    </span>
   );
 }

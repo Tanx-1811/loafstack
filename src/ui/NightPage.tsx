@@ -18,9 +18,9 @@ import {
 } from '../oncall/nights.ts';
 import { useProgress } from '../state/progress.ts';
 import { Session } from '../state/session.ts';
+import { Crumb, Page } from './bits.tsx';
 import { useSession } from './hooks.ts';
 import { PlayStage } from './PlayStage.tsx';
-import { Crumb } from './Practice.tsx';
 import { Split } from './Split.tsx';
 
 export function NightPage({ id }: { id?: string }) {
@@ -46,17 +46,17 @@ function Roster() {
     window.location.hash = `#/ca-truc/${pool[Math.floor(Math.random() * pool.length)]!.id}`;
   };
   return (
-    <div className="page">
-      <Crumb to="#/thuc-hanh">Thực hành</Crumb>
-      <h1>Ca trực đêm</h1>
-      <p className="lead">
-        Điện thoại reo lúc nửa đêm: tiệm đang có chuyện. Bạn chỉ biết khách kêu gì. Soi, đoán ra nguyên nhân, rồi chọn
-        một cách chữa. Chữa sai thì khách vẫn tiếp tục bỏ về.
-      </p>
-      <button type="button" className="button button-main" onClick={any}>
-        <Moon size={17} aria-hidden /> Trực một đêm bất kỳ
-      </button>
-      <ol className="roster">
+    <Page
+      crumb={<Crumb to="#/thuc-hanh">Thực hành</Crumb>}
+      title="Ca trực đêm"
+      lead="Điện thoại reo lúc nửa đêm: tiệm đang có chuyện. Bạn chỉ biết khách kêu gì. Soi, đoán ra nguyên nhân, rồi chọn một cách chữa. Chữa sai thì khách vẫn tiếp tục bỏ về."
+      tools={
+        <button type="button" className="button button-main" onClick={any}>
+          <Moon size={17} aria-hidden /> Trực một đêm bất kỳ
+        </button>
+      }
+    >
+      <ol className="sheet roster">
         {NIGHTS.map((n, i) => {
           const best = nights[n.id];
           return (
@@ -70,7 +70,7 @@ function Roster() {
           );
         })}
       </ol>
-    </div>
+    </Page>
   );
 }
 
@@ -145,7 +145,7 @@ function Watch({ night, seed, onAgain }: { night: Night; seed: number; onAgain: 
   const used = (id: ActionId, on?: string) => moves.some((m) => m.action === id && m.target === on);
   const no = NIGHTS.indexOf(night) + 1;
   return (
-    <Split stage={<PlayStage session={session} />}>
+    <Split stage={<PlayStage session={session} hour="night" />}>
       <div className="lesson-head">
         <Crumb to="#/ca-truc">Bảng trực</Crumb>
         <h1>Đêm {no}</h1>

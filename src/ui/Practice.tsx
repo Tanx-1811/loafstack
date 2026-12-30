@@ -1,26 +1,26 @@
-import { ArrowLeft } from 'lucide-react';
 import { street } from '../lessons/street.ts';
 import { NIGHTS } from '../oncall/nights.ts';
 import { useProgress } from '../state/progress.ts';
 import { BRIEFS } from '../workshop/briefs.ts';
+import { Meter, Page } from './bits.tsx';
+import { useDark } from './hooks.ts';
 
 export function PracticePage() {
   return (
-    <div className="page page-wide">
-      <h1>Thực hành</h1>
-      <p className="lead">Ba chỗ để đem bài học ra dùng, từ dễ tới khó.</p>
+    <Page title="Thực hành" lead="Ba chỗ để đem bài học ra dùng, từ dễ tới khó.">
       <PracticeCards level={2} />
-    </div>
+    </Page>
   );
 }
 
 export function PracticeCards({ level }: { level: 2 | 3 }) {
   const missions = useProgress((s) => s.missions);
   const nights = useProgress((s) => s.nights);
+  const dark = useDark();
   const cards = [
     {
       to: '#/pho',
-      img: 'cards/pho.webp',
+      img: dark ? 'cards/pho-toi.webp' : 'cards/pho.webp',
       title: 'Phố của bạn',
       text: 'Bật tắt từng món có sẵn, nuôi con phố từ 10 lên 100 triệu khách với số tiền có hạn.',
       have: missions[street.id]?.length ?? 0,
@@ -29,7 +29,7 @@ export function PracticeCards({ level }: { level: 2 | 3 }) {
     },
     {
       to: '#/xuong',
-      img: 'cards/xuong.webp',
+      img: dark ? 'cards/xuong-toi.webp' : 'cards/xuong.webp',
       title: 'Xưởng',
       text: 'Tự đặt từng món, tự nối đường. Thử tải tới khi gãy, phá từng chỗ, giải đề có chấm điểm.',
       have: missions.xuong?.length ?? 0,
@@ -52,32 +52,15 @@ export function PracticeCards({ level }: { level: 2 | 3 }) {
       {cards.map((c) => (
         <li key={c.to}>
           <img src={c.img} alt="" width={640} height={400} loading="lazy" />
-          <Heading>
-            <a href={c.to}>{c.title}</a>
-          </Heading>
-          <p>{c.text}</p>
-          <Meter have={c.have} all={c.all} label={`${c.have}/${c.all} ${c.unit}`} />
+          <div>
+            <Heading>
+              <a href={c.to}>{c.title}</a>
+            </Heading>
+            <p>{c.text}</p>
+            <Meter have={c.have} all={c.all} label={`${c.have}/${c.all} ${c.unit}`} />
+          </div>
         </li>
       ))}
     </ul>
-  );
-}
-
-/** A thin bar with its number in words beside it. */
-export function Meter({ have, all, label }: { have: number; all: number; label: string }) {
-  return (
-    <div className="meter">
-      <progress value={have} max={all} aria-label={label} />
-      <span>{label}</span>
-    </div>
-  );
-}
-
-/** Back to where this page was opened from. */
-export function Crumb({ to, children }: { to: string; children: string }) {
-  return (
-    <a className="crumb" href={to}>
-      <ArrowLeft size={15} aria-hidden /> {children}
-    </a>
   );
 }

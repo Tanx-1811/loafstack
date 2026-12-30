@@ -5,21 +5,28 @@ import { COMMAND } from '../lib/native.ts';
 import { plain } from '../lib/text.ts';
 import { NIGHTS } from '../oncall/nights.ts';
 import { INTERVIEWS } from '../review/interviews.ts';
+import { PRESETS } from '../state/look.ts';
+import { useProgress, type Theme } from '../state/progress.ts';
 import { BRIEFS } from '../workshop/briefs.ts';
 
 interface Item {
   title: string;
   kind: string;
+  /** Where it leads; for something to do rather than a place, a name for it. */
   to: string;
   text: string;
+  run?: () => void;
 }
 
-const item = (kind: string, title: string, to: string, more = ''): Item => ({
+const item = (kind: string, title: string, to: string, more = '', run?: () => void): Item => ({
   kind,
   title,
   to,
   text: ` ${plain(`${title} ${more}`)}`,
+  run,
 });
+const theme = (title: string, id: Theme) =>
+  item('Màu sắc', title, `theme-${id}`, 'giao dien theme mau', () => useProgress.getState().set({ theme: id }));
 
 const ITEMS: Item[] = [
   item('Trang', 'Trang chủ', '#/', 'home bai hoc'),
@@ -32,10 +39,19 @@ const ITEMS: Item[] = [
   item('Trang', 'Phỏng vấn thử', '#/on-tap/phong-van', 'interview'),
   item('Trang', 'Từ điển', '#/tu-dien', 'glossary'),
   item('Trang', 'Sổ tay', '#/so-tay', 'sao luu tien do backup'),
+  item('Trang', 'Tuỳ chọn', 'settings', 'cai dat mau sac giao dien co chu settings'),
   ...LESSONS.map((l) => item('Bài học', l.title, `#/bai/${l.id}`, l.topic)),
   ...GLOSSARY.map((g) => item('Thuật ngữ', g.tech, `#/bai/${g.lesson.id}`, g.shop)),
   ...BRIEFS.map((b) => item('Đề trong xưởng', b.title, `#/xuong/${b.id}`)),
   ...INTERVIEWS.map((x) => item('Phỏng vấn', x.title, `#/on-tap/phong-van/${x.id}`)),
+  theme('Chuyển sang nền tối', 'dark'),
+  theme('Chuyển sang nền sáng', 'light'),
+  ...PRESETS.map((p) =>
+    item('Màu sắc', `Bộ màu ${p.label}`, `look-${p.id}`, 'giao dien theme', () => {
+      const { look, set } = useProgress.getState();
+      set({ look: { ...look, ...p.look } });
+    }),
+  ),
   // Titles would give the cause away.
   ...NIGHTS.map((n, i) => item('Ca trực', `Đêm ${i + 1}`, `#/ca-truc/${n.id}`)),
 ];
@@ -61,7 +77,7 @@ export function find(query: string, items: Item[] = ITEMS, limit = 9): Item[] {
     .map((r) => r.x);
 }
 
-export function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Palette({ open, onClose, onSettings }: { open: boolean; onClose: () => void; onSettings: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
@@ -79,7 +95,9 @@ export function Palette({ open, onClose }: { open: boolean; onClose: () => void 
 
   const go = (x: Item | undefined) => {
     if (!x) return;
-    window.location.hash = x.to;
+    if (x.to === 'settings') return onSettings();
+    if (x.run) x.run();
+    else window.location.hash = x.to;
     onClose();
   };
   return (
@@ -98,8 +116,8 @@ export function Palette({ open, onClose }: { open: boolean; onClose: () => void 
           aria-expanded="true"
           aria-controls="tim-ket-qua"
           aria-activedescendant={list[at] ? `kq-${at}` : undefined}
-          aria-label="Tìm bài học, thuật ngữ, đề"
-          placeholder="Tìm bài học, thuật ngữ, đề…"
+          aria-label="Tìm bài học, thuật ngữ, đề, bộ màu"
+          placeholder="Tìm bài học, thuật ngữ, đề, bộ màu…"
           autoFocus
           value={query}
           onChange={(e) => {

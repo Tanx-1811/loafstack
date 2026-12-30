@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { C } from './palette.ts';
 
 type Shape = 'box' | 'cyl' | 'cone' | 'ball' | 'dome';
 
@@ -32,6 +33,38 @@ const base = (p: Part): THREE.BufferGeometry => {
   }
 };
 
+/** Colours that stand for something the visitor can repaint; the shader swaps them while drawing. */
+const ROLES: Record<string, number> = { [C.blue]: 1, [C.blueSoft]: 2, [C.green]: 3 };
+const paint = {
+  brand: { value: new THREE.Color(C.blue) },
+  brandSoft: { value: new THREE.Color(C.blueSoft) },
+  other: { value: new THREE.Color(C.green) },
+};
+
+/** Repaints everything at once, without building anything again. */
+export function repaint(colors: Record<keyof typeof paint, string>): void {
+  for (const key of Object.keys(paint) as (keyof typeof paint)[]) paint[key].value.set(colors[key]);
+}
+
+export function paintable<M extends THREE.Material>(material: M): M {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, paint);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float role;\nuniform vec3 brand;\nuniform vec3 brandSoft;\nuniform vec3 other;',
+      )
+      .replace(
+        '#include <color_vertex>',
+        `#include <color_vertex>
+        if (role > 2.5) vColor.rgb = other;
+        else if (role > 1.5) vColor.rgb = brandSoft;
+        else if (role > 0.5) vColor.rgb = brand;`,
+      );
+  };
+  return material;
+}
+
 function bake(parts: Part[]): THREE.BufferGeometry | null {
   if (!parts.length) return null;
   const color = new THREE.Color();
@@ -49,6 +82,7 @@ function bake(parts: Part[]): THREE.BufferGeometry | null {
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) colors.set([color.r, color.g, color.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.setAttribute('role', new THREE.BufferAttribute(new Float32Array(count).fill(ROLES[p.color] ?? 0), 1));
     return g;
   });
   const merged = mergeGeometries(pieces, false);

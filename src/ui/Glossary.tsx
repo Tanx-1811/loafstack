@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { GLOSSARY, TRACKS } from '../lessons/index.ts';
 import type { TrackId } from '../lessons/types.ts';
 import { plain } from '../lib/text.ts';
+import { Page } from './bits.tsx';
 import { ReviewNav } from './ReviewPage.tsx';
 
 export function Glossary() {
@@ -17,10 +18,11 @@ export function Glossary() {
     });
   }, [query, track]);
   return (
-    <div className="page">
-      <h1>Từ điển</h1>
-      <ReviewNav at="#/tu-dien" />
-      <p className="lead">{GLOSSARY.length} thuật ngữ, mỗi từ đều có hình ảnh tương ứng ở tiệm bánh mì.</p>
+    <Page
+      title="Từ điển"
+      lead={`${GLOSSARY.length} thuật ngữ, mỗi từ đều có hình ảnh tương ứng ở tiệm bánh mì.`}
+      nav={<ReviewNav at="#/tu-dien" />}
+    >
       <div className="filters">
         <label className="search">
           <Search size={18} aria-hidden />
@@ -45,9 +47,11 @@ export function Glossary() {
         {list.length} kết quả
       </p>
       {list.length === 0 ? (
-        <p className="empty">Chưa có từ nào khớp với "{query}". Thử gõ ngắn hơn, có dấu hay không dấu đều được.</p>
+        <p className="sheet empty">
+          Chưa có từ nào khớp với "{query}". Thử gõ ngắn hơn, có dấu hay không dấu đều được.
+        </p>
       ) : (
-        <dl className="terms terms-wide">
+        <dl className="sheet terms terms-wide">
           {list.map((g) => (
             <div key={`${g.lesson.id}-${g.tech}`}>
               <dt>
@@ -60,6 +64,6 @@ export function Glossary() {
           ))}
         </dl>
       )}
-    </div>
+    </Page>
   );
 }

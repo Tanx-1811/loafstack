@@ -38,6 +38,9 @@ const COL = {
   failed: new THREE.Color('#b9444a'),
 };
 
+/** Staff wear the colour of the shop. */
+export const dress = (color: string) => void COL.staff.set(color);
+
 interface Seen {
   x: number;
   y: number;

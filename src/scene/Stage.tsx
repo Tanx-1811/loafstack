@@ -1,17 +1,18 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createRng } from '../sim/rng.ts';
 import type { NodeDef } from '../sim/types.ts';
+import type { Look } from '../state/look.ts';
 import type { Quality } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
 import { useSession } from '../ui/hooks.ts';
-import { Crowd } from './Crowd.tsx';
+import { Crowd, dress } from './Crowd.tsx';
 import { boundsOf, liftLabels, type Bounds, type Label } from './layout.ts';
 import { lamp, modelOf, motorbike, sourceModel, tree, tubeHouse } from './models.ts';
-import { DAY, NIGHT, type ScenePalette } from './palette.ts';
-import type { Baked } from './parts.ts';
+import { paletteOf, type ScenePalette } from './palette.ts';
+import { paintable, repaint, type Baked } from './parts.ts';
 
 export interface Insets {
   top: number;
@@ -23,6 +24,7 @@ export interface Insets {
 interface StageProps {
   session: Session;
   dark: boolean;
+  look: Look;
   /** Let the visitor turn and zoom the camera. */
   interactive?: boolean;
   /** Drawing stops while the stage is off screen. */
@@ -52,8 +54,11 @@ const WIDE_VIEW = new THREE.Vector3(-0.3, 0.8, 1).normalize();
 const TALL_VIEW = new THREE.Vector3(-1, 0.95, 0.42).normalize();
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-const solidMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-const ghostMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38 });
+const solidMaterial = paintable(new THREE.MeshLambertMaterial({ vertexColors: true }));
+const ghostMaterial = paintable(
+  new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38 }),
+);
+const haloMaterial = new THREE.MeshBasicMaterial();
 const brokenMaterial = new THREE.MeshLambertMaterial({ color: '#6d7688' });
 const glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
 const lampPool = new THREE.MeshBasicMaterial({ color: '#ffd36b', transparent: true, opacity: 0.2, depthWrite: false });
@@ -73,7 +78,12 @@ const SLOW = 1 / 40;
 let managed = 0;
 
 export function Stage(props: StageProps) {
-  const p = props.dark ? NIGHT : DAY;
+  const p = useMemo(() => paletteOf(props.look, props.dark), [props.look, props.dark]);
+  useLayoutEffect(() => {
+    repaint(p);
+    dress(p.brand);
+    haloMaterial.color.set(p.brand);
+  }, [p]);
   const [level, setLevel] = useState(managed);
   const { dpr, shadow } = LEVELS[props.quality === 'sharp' ? 0 : props.quality === 'light' ? 2 : level]!;
   return (
@@ -90,7 +100,7 @@ export function Stage(props: StageProps) {
     >
       <color attach="background" args={[p.sky]} />
       <fog attach="fog" args={[p.sky, 62, 120]} />
-      <hemisphereLight args={[p.night ? '#ccd9ff' : '#ffffff', p.ground, p.fill]} />
+      <hemisphereLight args={[p.fillColor, p.ground, p.fill]} />
       <Sun key={shadow} palette={p} shadow={shadow} />
       <World {...props} palette={p} />
       {(props.quality ?? 'auto') === 'auto' && (
@@ -130,7 +140,7 @@ function Sun({ palette, shadow }: { palette: ScenePalette; shadow: number }) {
     <directionalLight
       position={[-13, 24, 11]}
       intensity={palette.sun}
-      color={palette.night ? '#d3dfff' : '#fff6e6'}
+      color={palette.sunColor}
       castShadow={shadow > 0}
       shadow-mapSize={[shadow || 512, shadow || 512]}
       shadow-bias={-0.0006}
@@ -175,7 +185,7 @@ function World({
     <>
       <Ground palette={palette} bounds={bounds} />
       <Paths session={session} palette={palette} />
-      <Neighbourhood bounds={bounds} night={palette.night} />
+      <Neighbourhood bounds={bounds} lamps={palette.lamps} />
       {sim.world.sources.map((src) => (
         <Building
           key={src.id}
@@ -348,9 +358,8 @@ const pointer = (on: boolean) => () => void (document.body.style.cursor = on ? '
 
 function Halo() {
   return (
-    <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
+    <mesh rotation-x={-Math.PI / 2} position-y={0.04} material={haloMaterial}>
       <ringGeometry args={[1.55, 1.72, 48]} />
-      <meshBasicMaterial color="#2457e6" />
     </mesh>
   );
 }
@@ -443,7 +452,7 @@ function Station({
 }
 
 /** Tube houses behind the street, trees and lamps around it. Seeded, so it never jumps around. */
-function Neighbourhood({ bounds, night }: { bounds: Bounds; night: boolean }) {
+function Neighbourhood({ bounds, lamps }: { bounds: Bounds; lamps: boolean }) {
   const key = [bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ].map(Math.round).join();
   const things = useMemo(() => {
     const [minX, maxX, minZ, maxZ] = key.split(',').map(Number) as [number, number, number, number];
@@ -464,7 +473,8 @@ function Neighbourhood({ bounds, night }: { bounds: Bounds; night: boolean }) {
         id: `t${j}`,
         model: tree(j),
         x: side > 0 ? maxX + 2.8 + rng() * 11 : minX - 2.8 - rng() * 9,
-        z: minZ - 1 + rng() * (maxZ - minZ + 5),
+        // On the left only far back: nearer ones stand out of view but throw their shadow into it.
+        z: minZ - 1 + rng() * (maxZ - minZ + 5) * (side > 0 ? 1 : 0.4),
         turn: rng() * 6,
       });
     }
@@ -486,7 +496,7 @@ function Neighbourhood({ bounds, night }: { bounds: Bounds; night: boolean }) {
       {things.map((t) => (
         <group key={t.id} position={[t.x, -0.13, t.z]} rotation-y={t.turn}>
           <Shape model={t.model} solid={solidMaterial} glow={glowMaterial} />
-          {night && t.id.startsWith('l') && (
+          {lamps && t.id.startsWith('l') && (
             <mesh rotation-x={-Math.PI / 2} position={[0.9, 0.16, 0]} material={lampPool}>
               <circleGeometry args={[1.5, 40]} />
             </mesh>

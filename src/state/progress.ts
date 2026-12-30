@@ -4,10 +4,11 @@ import { LESSONS } from '../lessons/index.ts';
 import type { Lesson } from '../lessons/types.ts';
 import { dayNumber, gradeCard, type Card, type Grade } from '../review/cards.ts';
 import { storage } from '../lib/native.ts';
+import { DEFAULT_LOOK, readLook, type Look } from './look.ts';
 
 export type Names = 'shop' | 'tech';
 export type Theme = 'light' | 'dark' | 'auto';
-export type TextSize = 'normal' | 'large' | 'huge';
+export type TextSize = 'small' | 'normal' | 'large' | 'huge';
 /** How much work the 3D scene may ask of the computer. */
 export type Quality = 'auto' | 'sharp' | 'light';
 
@@ -16,6 +17,15 @@ export interface Preferences {
   theme: Theme;
   text: TextSize;
   quality: Quality;
+  look: Look;
+  /** Colour sets put together by hand. */
+  looks: SavedLook[];
+}
+
+export interface SavedLook {
+  id: string;
+  name: string;
+  look: Look;
 }
 
 export interface SavedDesign {
@@ -77,7 +87,8 @@ interface Progress extends Preferences {
 export type Backup = Pick<
   Progress,
   'missions' | 'answers' | 'notes' | 'cards' | 'days' | 'drafts' | 'designs' | 'nights' | 'exams'
->;
+> &
+  Partial<Pick<Progress, 'look' | 'looks'>>;
 
 const EMPTY: Backup = {
   missions: {},
@@ -90,6 +101,20 @@ const EMPTY: Backup = {
   nights: {},
   exams: [],
 };
+
+// These have to come before the store: it reads what was saved while it is being created.
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const keep = <T>(v: unknown, ok: (x: unknown) => boolean): Record<string, T> =>
+  isMap(v) ? (Object.fromEntries(Object.entries(v).filter(([, x]) => ok(x))) as Record<string, T>) : {};
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const allNum = (v: unknown, ...keys: string[]) => isMap(v) && keys.every((k) => num(v[k]));
+const list = <T>(v: unknown, ok: (x: unknown) => boolean): T[] => (Array.isArray(v) ? (v.filter(ok) as T[]) : []);
+
+export const MAX_LOOKS = 6;
+const readLooks = (v: unknown): SavedLook[] =>
+  list<SavedLook>(v, (x) => isMap(x) && typeof x.id === 'string' && typeof x.name === 'string')
+    .slice(0, MAX_LOOKS)
+    .map(({ id, name, look }) => ({ id, name: name.slice(0, 60), look: readLook(look) }));
 
 /** Marks today as a day of learning. */
 const today = (s: Progress): Pick<Progress, 'days'> => {
@@ -105,6 +130,8 @@ export const useProgress = create<Progress>()(
       theme: 'auto',
       text: 'normal',
       quality: 'auto',
+      look: DEFAULT_LOOK,
+      looks: [],
       tipSeen: false,
       addMission: (scene, mission) =>
         set((s) => {
@@ -147,7 +174,15 @@ export const useProgress = create<Progress>()(
       hideTip: () => set({ tipSeen: true }),
       wipe: () => set({ ...EMPTY }),
     }),
-    { name: 'loafstack:v1', version: 1, storage: createJSONStorage(() => storage) },
+    {
+      name: 'loafstack:v1',
+      version: 1,
+      storage: createJSONStorage(() => storage),
+      merge: (saved, now) => {
+        const s = (saved ?? {}) as Partial<Progress>;
+        return { ...now, ...s, look: readLook(s.look), looks: readLooks(s.looks) };
+      },
+    },
   ),
 );
 
@@ -164,7 +199,6 @@ export function lessonStatus(lesson: Lesson, saved: Saved): { status: Status; mi
   return { status: done ? 'done' : started ? 'started' : 'new', missions, right };
 }
 
-/** The lesson to suggest next: the first one not finished yet. */
 /** The last lesson left half done, else the first untouched one. */
 export function nextLesson(saved: Saved): Lesson {
   const at = (status: string) => (l: Lesson) => lessonStatus(l, saved).status === status;
@@ -180,19 +214,26 @@ export function streakOf(days: number[], day = dayNumber()): number {
   return n;
 }
 
+/** The longest run of days in a row so far. */
+export function longestStreak(days: number[]): number {
+  const set = new Set(days);
+  let best = 0;
+  for (const start of set) {
+    if (set.has(start - 1)) continue;
+    let n = 1;
+    while (set.has(start + n)) n++;
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
 const FORMAT = 'loafstack-backup';
 
 export function backupText(saved: Backup): string {
-  const data = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, saved[k as keyof Backup]]));
+  const keys = [...Object.keys(EMPTY), 'look', 'looks'] as (keyof Backup)[];
+  const data = Object.fromEntries(keys.map((k) => [k, saved[k]]));
   return JSON.stringify({ format: FORMAT, version: 1, data }, null, 2);
 }
-
-const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const keep = <T>(v: unknown, ok: (x: unknown) => boolean): Record<string, T> =>
-  isMap(v) ? (Object.fromEntries(Object.entries(v).filter(([, x]) => ok(x))) as Record<string, T>) : {};
-const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
-const allNum = (v: unknown, ...keys: string[]) => isMap(v) && keys.every((k) => num(v[k]));
-const list = <T>(v: unknown, ok: (x: unknown) => boolean): T[] => (Array.isArray(v) ? (v.filter(ok) as T[]) : []);
 
 /** Reads a backup file. Anything unexpected inside is dropped rather than trusted; null means not a backup at all. */
 export function readBackup(text: string): Backup | null {
@@ -221,6 +262,9 @@ export function readBackup(text: string): Backup | null {
     ),
     nights: keep(d.nights, (v) => allNum(v, 'seconds', 'lost', 'extra', 'stars')),
     exams: list(d.exams, (v) => allNum(v, 'day', 'right', 'total')),
+    // Older files have no colours in them; those leave the present ones alone.
+    ...(isMap(d.look) && { look: readLook(d.look) }),
+    ...(Array.isArray(d.looks) && { looks: readLooks(d.looks) }),
   };
 }
 

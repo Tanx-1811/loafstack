@@ -5,12 +5,13 @@ import { GROWTH, LEVELS, street } from '../lessons/street.ts';
 import type { Lesson, Track } from '../lessons/types.ts';
 import { NIGHTS } from '../oncall/nights.ts';
 import { dayNumber, deckOf, metTerms } from '../review/cards.ts';
-import { lessonStatus, nextLesson, streakOf, useProgress, weekOf } from '../state/progress.ts';
+import { lessonStatus, nextLesson, useProgress } from '../state/progress.ts';
 import { Session } from '../state/session.ts';
 import { BRIEFS } from '../workshop/briefs.ts';
+import { Meter, Week } from './bits.tsx';
 import { useCalm } from './hooks.ts';
 import { PlayStage } from './PlayStage.tsx';
-import { Meter, PracticeCards } from './Practice.tsx';
+import { PracticeCards } from './Practice.tsx';
 
 const STEP_EVERY = 5200;
 
@@ -38,8 +39,6 @@ export function Home() {
   );
 }
 
-const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-
 /** For someone who has been here before: where they were, and what is worth doing now. */
 function Today() {
   const s = useProgress();
@@ -49,10 +48,9 @@ function Today() {
   const cards = due.length + fresh.length;
   const brief = BRIEFS.find((b) => !s.missions.xuong?.includes(b.id));
   const night = NIGHTS.findIndex((n) => !s.nights[n.id]);
-  const streak = streakOf(s.days);
   const all = LESSONS.every((l) => lessonStatus(l, s).status === 'done');
   return (
-    <section className="today">
+    <section className="sheet today">
       <div className="today-lesson">
         <p className="quiet">
           {all ? 'Bạn đã học hết, ôn lại từ đầu' : st.status === 'started' ? 'Đang học dở' : 'Bài tiếp theo'}
@@ -93,19 +91,7 @@ function Today() {
             </a>
           </li>
         </ul>
-        <div className="week">
-          <ol aria-label="Bảy ngày gần nhất">
-            {weekOf(s.days).map((d) => (
-              <li key={d.day} className={d.done ? 'is-done' : ''}>
-                <span>{WEEKDAY[(d.day + 4) % 7]}</span>
-                {d.done ? <Check size={15} strokeWidth={3} aria-label="có học" /> : <i aria-label="chưa học" />}
-              </li>
-            ))}
-          </ol>
-          <p>
-            {streak > 1 ? `${streak} ngày liền` : streak === 1 ? 'Ngày đầu của chuỗi mới' : 'Học một chút để nối chuỗi'}
-          </p>
-        </div>
+        <Week />
       </div>
     </section>
   );
@@ -196,7 +182,7 @@ function Courses() {
       <h2 id="courses-title">{LESSONS.length} bài học</h2>
       <div className="courses-cols">
         <Course track={system} />
-        <div>
+        <div className="stack">
           {others.map((t) => (
             <Course key={t.id} track={t} />
           ))}
@@ -213,10 +199,12 @@ function Course({ track }: { track: Track }) {
   const notes = useProgress((s) => s.notes);
   const done = lessons.filter((l) => lessonStatus(l, { missions, answers, notes }).status === 'done').length;
   return (
-    <div className="course">
-      <h3>{track.title}</h3>
+    <div className="sheet course">
+      <div className="course-head">
+        <h3>{track.title}</h3>
+        <Meter have={done} all={lessons.length} label={`${done}/${lessons.length} bài`} />
+      </div>
       <p>{track.blurb}</p>
-      <Meter have={done} all={lessons.length} label={`${done}/${lessons.length} bài`} />
       <ol>
         {lessons.map((l, i) => (
           <Row key={l.id} lesson={l} no={i + 1} status={lessonStatus(l, { missions, answers, notes })} />

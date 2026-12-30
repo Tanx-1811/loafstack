@@ -268,10 +268,10 @@ test('lưu tiến độ ra tệp rồi nạp lại trên máy trống', async ({
   const path = await (await wait).path();
   const other = await (await browser.newContext()).newPage();
   await other.goto(new URL('/#/so-tay', page.url()).href);
-  await expect(other.locator('.tally')).toContainText('0 ngày liền');
+  await expect(other.locator('.week')).toContainText('Học một chút để nối chuỗi');
   await other.locator('input[type=file]').setInputFiles(path);
   await expect(other.getByText('Đã nạp lại tiến độ')).toBeVisible();
-  await expect(other.locator('.tally')).toContainText('1 ngày liền');
+  await expect(other.locator('.week')).toContainText('Ngày đầu của chuỗi mới');
 });
 
 test('tuỳ chọn: cỡ chữ, giao diện và độ nét được nhớ, đặt trước khi vẽ', async ({ page }) => {
@@ -280,8 +280,9 @@ test('tuỳ chọn: cỡ chữ, giao diện và độ nét được nhớ, đặ
   const box = page.getByRole('dialog', { name: 'Tuỳ chọn' });
   const pick = (group: string, name: string) =>
     box.getByRole('radiogroup', { name: group }).getByText(name, { exact: true }).click();
+  await pick('Sáng và tối', 'Tối');
+  await box.getByRole('tab', { name: 'Hiển thị' }).click();
   await pick('Cỡ chữ', 'Rất lớn');
-  await pick('Giao diện', 'Tối');
   await pick('Cảnh 3D', 'Nhẹ');
   await page.keyboard.press('Escape');
   await expect(box).toBeHidden();
@@ -289,6 +290,90 @@ test('tuỳ chọn: cỡ chữ, giao diện và độ nét được nhớ, đặ
   await expect(page.locator('html')).toHaveCSS('font-size', '20px');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('.stage canvas')).toBeVisible();
+});
+
+const token = (page: Page, name: string) =>
+  page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+
+test('màu: chọn bộ có sẵn, màu tự chọn, cất bộ, về mặc định; mở lại vẫn còn', async ({ page }) => {
+  await page.goto('/#/bai/them-xe');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  const first = await token(page, '--accent');
+  await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
+  const box = page.getByRole('dialog', { name: 'Tuỳ chọn' });
+
+  await box.getByRole('radiogroup', { name: 'Bộ màu' }).getByText('Cà chua').click();
+  const red = await token(page, '--accent');
+  expect(red).not.toBe(first);
+
+  // Too pale to read white text on: the button is darkened until it can be.
+  await box.getByLabel('Màu nhấn: màu của bạn').fill('#ffd400');
+  await expect.poll(() => token(page, '--accent')).not.toBe(red);
+  const own = await token(page, '--accent');
+  expect(own).not.toBe('#ffd400');
+
+  await box.getByRole('button', { name: 'Cất bộ này' }).click();
+  await expect(box.getByRole('button', { name: /^Bỏ bộ/ })).toHaveCount(1);
+  await box.getByRole('button', { name: 'Về màu ban đầu' }).click();
+  expect(await token(page, '--accent')).toBe(first);
+  await box.locator('input[name="bo-cua-ban"]').check({ force: true });
+  expect(await token(page, '--accent')).toBe(own);
+
+  // The colours are on the page before the app itself has run.
+  await page.route('**/*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  expect(await token(page, '--accent')).toBe(own);
+});
+
+for (const theme of ['light', 'dark'] as const)
+  test(`mọi bộ màu đều đọc được, ${theme}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.goto('/#/bai/them-xe');
+    await page.getByRole('tab', { name: 'Nghịch' }).click();
+    await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
+    const box = page.getByRole('dialog', { name: 'Tuỳ chọn' });
+    const sets = box.getByRole('radiogroup', { name: 'Bộ màu' }).getByRole('radio');
+    const check = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      expect(violations.map((v) => `${name}: ${v.id} ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+    };
+    const n = await sets.count();
+    expect(n).toBeGreaterThan(5);
+    for (let i = 0; i < n; i++) {
+      await sets.nth(i).check({ force: true });
+      await check(`bộ ${i + 1}`);
+    }
+    await box.getByRole('tab', { name: 'Hiển thị' }).click();
+    await check('hiển thị');
+  });
+
+test('ca trực ban đêm trên trang sáng: chữ trong cảnh vẫn đọc được', async ({ page }) => {
+  await page.goto('/?debug#/ca-truc/may-ban');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __loafstack: { skip(s: number): void } }).__loafstack.skip(26));
+  await page.getByRole('button', { name: 'Soi' }).click();
+  await expect(page.locator('.inspector')).toBeVisible();
+  await expect(page.locator('.reasons')).toBeVisible();
+  const same = await page.evaluate(() =>
+    ['.inspector', '.reasons'].filter((s) => {
+      const css = getComputedStyle(document.querySelector(s)!);
+      return css.color !== getComputedStyle(document.body).color;
+    }),
+  );
+  expect(same).toEqual([]);
+});
+
+test('đổi màu bằng ô tìm nhanh', async ({ page }) => {
+  await page.goto('/#/tu-dien');
+  const first = await token(page, '--accent');
+  await page.locator('main').focus();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('bo mau rau thom');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect(await token(page, '--accent')).not.toBe(first);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Từ điển');
 });
 
 test('chỉ xem cảnh phố rồi trở lại, kể cả bằng phím F', async ({ page }) => {

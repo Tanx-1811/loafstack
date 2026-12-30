@@ -51,11 +51,11 @@ import {
   type Goal,
 } from '../workshop/judge.ts';
 import { workshopScene } from '../workshop/scene.ts';
+import { Crumb } from './bits.tsx';
 import { copyText, shareUrl } from './clipboard.ts';
 import { Controls, paramsFromQuery } from './Controls.tsx';
 import { Legend, LineChart, type Series } from './LineChart.tsx';
 import { PlayStage } from './PlayStage.tsx';
-import { Crumb } from './Practice.tsx';
 import { Split } from './Split.tsx';
 
 type TabId = 'de' | 'dung' | 'thu';

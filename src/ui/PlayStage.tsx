@@ -1,7 +1,10 @@
 import { Activity, Check, Focus, Maximize2, Minimize2, Pause, Play, Power, RotateCcw, Wrench, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import type { Readout } from '../lessons/types.ts';
+import { contrast } from '../lib/color.ts';
+import { seenGround } from '../scene/palette.ts';
 import type { NodeDef } from '../sim/types.ts';
+import type { Hour } from '../state/look.ts';
 import { useProgress } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
 import { useView } from '../state/view.ts';
@@ -26,6 +29,8 @@ interface Props {
   onMove?: (id: string, x: number, z: number, done: boolean) => void;
   /** Extra buttons on the card of a selected station. */
   cardTools?: (id: string) => ReactNode;
+  /** Keeps the street at this hour, whatever the settings say. */
+  hour?: Hour;
   /** A sentence shown over the scene while the page waits for a click. */
   note?: ReactNode;
 }
@@ -39,11 +44,20 @@ export function PlayStage({
   selection,
   onMove,
   cardTools,
+  hour,
   note,
 }: Props) {
   const dark = useDark();
   const calm = useCalm();
   const quality = useProgress((s) => s.quality);
+  const chosen = useProgress((s) => s.look);
+  const look = useMemo(() => (hour ? { ...chosen, hour } : chosen), [chosen, hour]);
+  const backdrop = useMemo(() => {
+    const ground = seenGround(look, dark);
+    const ink = contrast(ground, '#ffffff') > 4.5 ? '#ffffff' : '#1c1b19';
+    // Only for words written straight on the ground; everything else sits on paper and keeps the page's ink.
+    return { background: ground, '--ground-ink': ink } as CSSProperties;
+  }, [look, dark]);
   const small = useMedia('(max-width: 999px)');
   const [own, setOwn] = useState<string | null>(null);
   const selected = selection ? selection.id : own;
@@ -85,12 +99,13 @@ export function PlayStage({
   }, [bare, session]);
 
   return (
-    <div className={`stage${bare ? ' stage-bare' : ''}`}>
+    <div className={`stage${bare ? ' stage-bare' : ''}`} style={backdrop}>
       {can3d ? (
         <Suspense fallback={null}>
           <Stage
             session={session}
             dark={dark}
+            look={look}
             calm={calm}
             quality={quality}
             interactive={interactive}

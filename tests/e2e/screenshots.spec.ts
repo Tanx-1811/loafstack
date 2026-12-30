@@ -42,6 +42,14 @@ test('bài học ban ngày', async ({ page }) => {
   await page.screenshot({ path: `${DIR}/bai-hoc.png` });
 });
 
+test('chọn màu', async ({ page }) => {
+  await open(page, '/?debug#/bai/them-xe?so=4', '__loafstack.skip(16)');
+  await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
+  await page.getByRole('radiogroup', { name: 'Bộ màu' }).getByText('Cà chua').click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${DIR}/chon-mau.png` });
+});
+
 test('phố ban đêm', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, `/?debug#/pho?${FULL}`, '__loafstack.skip(16)');
@@ -90,6 +98,9 @@ test.describe('ảnh nhỏ ở trang chủ', () => {
     await bare(page);
     await page.waitForTimeout(2000);
     await page.screenshot({ path: `${DIR}/the-xuong.png` });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${DIR}/the-xuong-toi.png` });
   });
 
   test('ca trực', async ({ page }) => {
@@ -105,6 +116,9 @@ test.describe('ảnh nhỏ ở trang chủ', () => {
     await bare(page);
     await page.waitForTimeout(2000);
     await page.screenshot({ path: `${DIR}/the-pho.png` });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${DIR}/the-pho-toi.png` });
   });
 });
 

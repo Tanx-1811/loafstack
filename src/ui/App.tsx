@@ -1,4 +1,4 @@
-import { BookOpen, Layers, NotebookPen, Search, Settings2, Wrench } from 'lucide-react';
+import { BookOpen, Layers, NotebookPen, Palette as Paint, Search, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { lessonById } from '../lessons/index.ts';
 import { COMMAND, isApp } from '../lib/native.ts';
@@ -7,7 +7,8 @@ import { useView } from '../state/view.ts';
 import { Glossary } from './Glossary.tsx';
 import { Guard } from './Guard.tsx';
 import { Home } from './Home.tsx';
-import { useDark, useRoute } from './hooks.ts';
+import { Page } from './bits.tsx';
+import { useDark, useLook, useRoute } from './hooks.ts';
 import { LessonPage } from './LessonPage.tsx';
 import { Mark } from './Logo.tsx';
 import { NightPage } from './NightPage.tsx';
@@ -45,9 +46,7 @@ export function App() {
   const dark = useDark();
   const lesson = page === 'bai' ? lessonById(id) : undefined;
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  }, [dark]);
+  useLook(dark);
 
   const title = lesson
     ? `${lesson.title} (${lesson.topic})`
@@ -105,7 +104,7 @@ export function App() {
         Tới nội dung chính
       </a>
       <Header page={page} onOpen={setDialog} />
-      <Palette open={dialog === 'find'} onClose={() => setDialog(null)} />
+      <Palette open={dialog === 'find'} onClose={() => setDialog(null)} onSettings={() => setDialog('settings')} />
       <Shortcuts open={dialog === 'keys'} onClose={() => setDialog(null)} />
       <Settings open={dialog === 'settings'} onClose={() => setDialog(null)} onKeys={() => setDialog('keys')} />
       <main id="noi-dung" tabIndex={-1}>
@@ -162,7 +161,7 @@ function Header({ page, onOpen }: { page: string; onOpen: (d: Dialog) => void })
           aria-label="Tuỳ chọn"
           title="Tuỳ chọn"
         >
-          <Settings2 size={20} />
+          <Paint size={21} />
         </button>
       </div>
     </header>
@@ -171,12 +170,10 @@ function Header({ page, onOpen }: { page: string; onOpen: (d: Dialog) => void })
 
 function Missing() {
   return (
-    <div className="page">
-      <h1>Không có bài này</h1>
-      <p>Đường dẫn có thể đã cũ hoặc gõ nhầm.</p>
+    <Page title="Không có bài này" lead="Đường dẫn có thể đã cũ hoặc gõ nhầm.">
       <a className="button button-main" href="#/">
         <BookOpen size={17} aria-hidden /> Xem các bài đang có
       </a>
-    </div>
+    </Page>
   );
 }

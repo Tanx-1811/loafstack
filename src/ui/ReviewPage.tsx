@@ -6,6 +6,7 @@ import { cardId, dayNumber, deckOf, INTERVALS, metTerms, NEW_PER_DAY, type Grade
 import { buildExam, type ExamItem } from '../review/exam.ts';
 import { INTERVIEWS, type Interview } from '../review/interviews.ts';
 import { useProgress } from '../state/progress.ts';
+import { Page } from './bits.tsx';
 import { briefById } from '../workshop/briefs.ts';
 
 const PARTS = [
@@ -30,9 +31,11 @@ export function ReviewNav({ at }: { at: string }) {
 export function ReviewPage({ part = '', id }: { part?: string; id?: string }) {
   const interview = part === 'phong-van' ? INTERVIEWS.find((x) => x.id === id) : undefined;
   return (
-    <div className="page">
-      <h1>Ôn tập</h1>
-      <ReviewNav at={`#/on-tap${part && `/${part}`}`} />
+    <Page
+      title="Ôn tập"
+      lead="Gặp lại điều đã học đúng lúc sắp quên."
+      nav={<ReviewNav at={`#/on-tap${part && `/${part}`}`} />}
+    >
       {part === 'thi' ? (
         <Exam />
       ) : interview ? (
@@ -42,7 +45,7 @@ export function ReviewPage({ part = '', id }: { part?: string; id?: string }) {
       ) : (
         <Cards />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -99,7 +102,7 @@ function Cards() {
 
   if (current)
     return (
-      <div className="deck">
+      <div className="deck deck-now">
         <p className="quiet" role="status">
           Còn {queue!.length} thẻ
         </p>
@@ -139,53 +142,54 @@ function Cards() {
     );
 
   const learnt = Object.values(cards).filter((c) => c.box >= 3).length;
+  const waiting = deck.due.length + deck.fresh.length;
   return (
-    <div className="deck">
-      {queue && seen > 0 ? (
-        <p className="headline" role="status">
-          Xong lượt này, {seen} lần lật. Thẻ nào nhớ rõ sẽ quay lại thưa dần, thẻ nào quên thì gặp lại sớm.
-        </p>
-      ) : (
-        <p className="lead">
-          Mỗi thẻ là một thuật ngữ. Nhớ được thì thẻ quay lại sau {INTERVALS.slice(1).join(', ')} ngày.
-        </p>
-      )}
-      <ul className="tally">
-        <li>
-          <b>{deck.due.length}</b> thẻ tới hạn
-        </li>
-        <li>
-          <b>{deck.fresh.length}</b> thẻ mới
-        </li>
-        <li>
-          <b>
-            {learnt}/{TERMS.length}
-          </b>{' '}
-          đã nhớ lâu
-        </li>
-      </ul>
-      <div className="segments" role="radiogroup" aria-label="Ôn từ nào">
-        <label className={scope === 'met' ? 'on' : ''}>
-          <input type="radio" name="pham-vi" checked={scope === 'met'} onChange={() => setScope('met')} />
-          Bài đã học
-        </label>
-        <label className={scope === 'all' ? 'on' : ''}>
-          <input type="radio" name="pham-vi" checked={scope === 'all'} onChange={() => setScope('all')} />
-          Tất cả
-        </label>
-      </div>
-      {scope === 'met' && !met.length && <p className="quiet">Bạn chưa học bài nào nên tạm lấy từ mọi bài.</p>}
-      <div className="lab-buttons">
-        <button
-          type="button"
-          className="button button-main"
-          disabled={!deck.due.length && !deck.fresh.length}
-          onClick={start}
-        >
-          {deck.due.length || deck.fresh.length ? 'Bắt đầu lật thẻ' : 'Hôm nay hết thẻ rồi'}
-        </button>
-      </div>
-      <p className="quiet">Mỗi lượt thêm tối đa {NEW_PER_DAY} thẻ mới.</p>
+    <div className="columns">
+      <section className="sheet deck">
+        <h2>{waiting ? `${waiting} thẻ đang chờ bạn` : 'Hôm nay hết thẻ rồi'}</h2>
+        {queue && seen > 0 ? (
+          <p role="status">
+            Xong lượt này, {seen} lần lật. Thẻ nào nhớ rõ sẽ quay lại thưa dần, thẻ nào quên thì gặp lại sớm.
+          </p>
+        ) : (
+          <p>Mỗi thẻ là một thuật ngữ. Nhớ được thì thẻ quay lại sau {INTERVALS.slice(1).join(', ')} ngày.</p>
+        )}
+        <div className="segments" role="radiogroup" aria-label="Ôn từ nào">
+          <label className={scope === 'met' ? 'on' : ''}>
+            <input type="radio" name="pham-vi" checked={scope === 'met'} onChange={() => setScope('met')} />
+            Bài đã học
+          </label>
+          <label className={scope === 'all' ? 'on' : ''}>
+            <input type="radio" name="pham-vi" checked={scope === 'all'} onChange={() => setScope('all')} />
+            Tất cả
+          </label>
+        </div>
+        {scope === 'met' && !met.length && <p className="quiet">Bạn chưa học bài nào nên tạm lấy từ mọi bài.</p>}
+        <div className="lab-buttons">
+          <button type="button" className="button button-main" disabled={!waiting} onClick={start}>
+            Bắt đầu lật thẻ
+          </button>
+        </div>
+      </section>
+      <section className="sheet">
+        <h2>Bộ thẻ</h2>
+        <dl className="facts">
+          <div>
+            <dt>Tới hạn</dt>
+            <dd>{deck.due.length}</dd>
+          </div>
+          <div>
+            <dt>Mới, tối đa {NEW_PER_DAY} thẻ mỗi lượt</dt>
+            <dd>{deck.fresh.length}</dd>
+          </div>
+          <div>
+            <dt>Đã nhớ lâu</dt>
+            <dd>
+              {learnt}/{TERMS.length}
+            </dd>
+          </div>
+        </dl>
+      </section>
     </div>
   );
 }
@@ -219,7 +223,7 @@ function Exam() {
     const wrong = items.map((x, i) => ({ ...x, pick: picks[i] })).filter((x) => x.pick !== x.q.answer);
     const weak = [...new Set(wrong.map((x) => x.lesson))];
     return (
-      <div className="exam">
+      <div className="sheet exam">
         <p className="headline" role="status">
           Đúng <b>{right}</b> trên {items.length} câu.{' '}
           {wrong.length === 0 ? 'Không sai câu nào.' : `Nên xem lại ${weak.length} bài bên dưới.`}
@@ -252,7 +256,7 @@ function Exam() {
     const x = items[at]!;
     const left = picks.filter((p) => p === null).length;
     return (
-      <div className="exam">
+      <div className="sheet exam">
         <p className="quiet">
           Câu {at + 1} trên {items.length}
         </p>
@@ -290,32 +294,37 @@ function Exam() {
   }
 
   return (
-    <div className="exam">
-      <p className="lead">Câu hỏi lấy từ mọi bài, đảo thứ tự, chấm một lượt ở cuối.</p>
-      <div className="segments" role="radiogroup" aria-label="Phần nào">
-        {[{ id: 'all' as const, title: 'Tất cả' }, ...TRACKS].map((t) => (
-          <label key={t.id} className={track === t.id ? 'on' : ''}>
-            <input type="radio" name="phan-thi" checked={track === t.id} onChange={() => setTrack(t.id)} />
-            {t.title}
-          </label>
-        ))}
-      </div>
-      <div className="segments" role="radiogroup" aria-label="Bao nhiêu câu">
-        {SIZES.map((n) => (
-          <label key={n} className={size === n ? 'on' : ''}>
-            <input type="radio" name="so-cau" checked={size === n} onChange={() => setSize(n)} />
-            {n} câu
-          </label>
-        ))}
-      </div>
-      <div className="lab-buttons">
-        <button type="button" className="button button-main" onClick={start}>
-          Bắt đầu thi
-        </button>
-      </div>
-      {exams.length > 0 && (
-        <>
-          <h2>Các lần trước</h2>
+    <div className="columns">
+      <section className="sheet exam">
+        <h2>Ra một đề mới</h2>
+        <p>Câu hỏi lấy từ mọi bài, đảo thứ tự, chấm một lượt ở cuối.</p>
+        <div className="segments" role="radiogroup" aria-label="Phần nào">
+          {[{ id: 'all' as const, title: 'Tất cả' }, ...TRACKS].map((t) => (
+            <label key={t.id} className={track === t.id ? 'on' : ''}>
+              <input type="radio" name="phan-thi" checked={track === t.id} onChange={() => setTrack(t.id)} />
+              {t.title}
+            </label>
+          ))}
+        </div>
+        <div className="segments" role="radiogroup" aria-label="Bao nhiêu câu">
+          {SIZES.map((n) => (
+            <label key={n} className={size === n ? 'on' : ''}>
+              <input type="radio" name="so-cau" checked={size === n} onChange={() => setSize(n)} />
+              {n} câu
+            </label>
+          ))}
+        </div>
+        <div className="lab-buttons">
+          <button type="button" className="button button-main" onClick={start}>
+            Bắt đầu thi
+          </button>
+        </div>
+      </section>
+      <section className="sheet">
+        <h2>Các lần trước</h2>
+        {exams.length === 0 ? (
+          <p className="quiet">Chưa thi lần nào. Kết quả sẽ hiện ở đây.</p>
+        ) : (
           <ul className="rows">
             {[...exams]
               .reverse()
@@ -331,16 +340,17 @@ function Exam() {
                 </li>
               ))}
           </ul>
-        </>
-      )}
+        )}
+      </section>
     </div>
   );
 }
 
 function Interviews() {
   return (
-    <>
-      <p className="lead">
+    <section className="sheet">
+      <h2>Chọn một đề</h2>
+      <p className="quiet">
         Năm đề hay gặp. Bấm giờ, nói thành lời như đang ngồi trước người phỏng vấn, rồi tự đối chiếu xem đã nhắc tới gì.
       </p>
       <ul className="rows">
@@ -353,7 +363,7 @@ function Interviews() {
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 }
 
@@ -380,7 +390,7 @@ function Rehearsal({ interview }: { interview: Interview }) {
   const points = interview.steps.flatMap((st) => st.points);
   const brief = interview.brief ? briefById(interview.brief) : undefined;
   return (
-    <div className="rehearsal">
+    <div className="sheet rehearsal">
       <h2>{interview.title}</h2>
       <p className="lead">{interview.ask}</p>
       <div className="timer">
