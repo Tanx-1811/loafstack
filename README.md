@@ -99,3 +99,7 @@ Lần đầu chạy kiểm thử trình duyệt cần `npx playwright install ch
 ## Phát hành
 
 Quy trình `.github/workflows/release.yml` chỉ chạy khi có người đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Nó kiểm thử rồi đóng gói trên máy Mac và máy Windows thật; nếu chạy từ tag thì tạo sẵn một bản nháp trong mục Releases để xem lại trước khi công bố.
+
+## Giấy phép
+
+[MIT](LICENSE). Phông chữ Bricolage Grotesque, Be Vietnam Pro và JetBrains Mono theo giấy phép SIL Open Font License.

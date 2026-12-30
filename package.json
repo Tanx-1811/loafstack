@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Học System Design, CI/CD và bảo mật API qua một xe bánh mì 3D lớn dần từ 10 lên 100 triệu khách.",
   "author": "Loafstack",
+  "license": "MIT",
   "main": "desktop/main.mjs",
   "engines": {
     "node": ">=22.12"
