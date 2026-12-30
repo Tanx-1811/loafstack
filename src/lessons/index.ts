@@ -1,0 +1,40 @@
+import { DELIVERY } from './delivery.ts';
+import { SECURITY } from './security.ts';
+import { SYSTEM_A } from './system-a.ts';
+import { SYSTEM_B } from './system-b.ts';
+import type { Lesson, Term, Track } from './types.ts';
+
+export const TRACKS: Track[] = [
+  {
+    id: 'system',
+    title: 'System Design',
+    blurb: 'Từ một xe đầu ngõ tới ba miền. Học theo thứ tự, mỗi bài là một lần tiệm quá tải và phải đổi cách làm.',
+  },
+  {
+    id: 'delivery',
+    title: 'CI/CD',
+    blurb: 'Đổi công thức mỗi ngày mà khách không hề hay biết.',
+  },
+  {
+    id: 'security',
+    title: 'Bảo mật API',
+    blurb: 'Người xấu không phá khoá. Họ hỏi những câu mà bạn quên kiểm tra.',
+  },
+];
+
+export const LESSONS: Lesson[] = [...SYSTEM_A, ...SYSTEM_B, ...DELIVERY, ...SECURITY];
+
+export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
+export const lessonsOf = (track: string): Lesson[] => LESSONS.filter((l) => l.track === track);
+export const neighbours = (id: string): { prev?: Lesson; next?: Lesson } => {
+  const i = LESSONS.findIndex((l) => l.id === id);
+  return { prev: LESSONS[i - 1], next: LESSONS[i + 1] };
+};
+
+export interface GlossaryEntry extends Term {
+  lesson: Lesson;
+}
+
+export const GLOSSARY: GlossaryEntry[] = LESSONS.flatMap((lesson) => lesson.terms.map((t) => ({ ...t, lesson }))).sort(
+  (a, b) => a.tech.localeCompare(b.tech, 'vi'),
+);
