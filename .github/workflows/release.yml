@@ -50,6 +50,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: files
@@ -58,4 +59,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "Loafstack $GITHUB_REF_NAME" --generate-notes
+        run: |
+          node scripts/notes.mjs > notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "Loafstack $GITHUB_REF_NAME" --notes-file notes.md

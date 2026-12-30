@@ -23,4 +23,9 @@ describe('quy trình phát hành', () => {
     const on = /^on:\n([\s\S]*?)\n\n/m.exec(read('.github/workflows/release.yml'))![1];
     expect(on).toBe("  push:\n    tags: ['v*.*.*']\n  workflow_dispatch:");
   });
+
+  it('nhật ký thay đổi có mục cho phiên bản này', () => {
+    const { version } = JSON.parse(read('package.json'));
+    expect(read('CHANGELOG.md')).toMatch(new RegExp(`^## ${version.replaceAll('.', '\\.')} \\(`, 'm'));
+  });
 });
