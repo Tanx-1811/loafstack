@@ -2,30 +2,37 @@ import { ArrowRight, Check, RotateCcw, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { TERMS, lessonById, TRACKS } from '../lessons/index.ts';
 import type { TrackId } from '../lessons/types.ts';
-import { cardId, dayNumber, deckOf, INTERVALS, NEW_PER_DAY, type Grade } from '../review/cards.ts';
+import { cardId, dayNumber, deckOf, INTERVALS, metTerms, NEW_PER_DAY, type Grade } from '../review/cards.ts';
 import { buildExam, type ExamItem } from '../review/exam.ts';
 import { INTERVIEWS, type Interview } from '../review/interviews.ts';
 import { useProgress } from '../state/progress.ts';
 import { briefById } from '../workshop/briefs.ts';
 
 const PARTS = [
-  { id: '', label: 'Thẻ nhớ' },
-  { id: 'thi', label: 'Bài thi' },
-  { id: 'phong-van', label: 'Phỏng vấn thử' },
+  { to: '#/on-tap', label: 'Thẻ nhớ' },
+  { to: '#/on-tap/thi', label: 'Bài thi' },
+  { to: '#/on-tap/phong-van', label: 'Phỏng vấn thử' },
+  { to: '#/tu-dien', label: 'Từ điển' },
 ];
+
+export function ReviewNav({ at }: { at: string }) {
+  return (
+    <nav className="subnav" aria-label="Cách ôn">
+      {PARTS.map((p) => (
+        <a key={p.to} href={p.to} aria-current={p.to === at ? 'page' : undefined}>
+          {p.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 export function ReviewPage({ part = '', id }: { part?: string; id?: string }) {
   const interview = part === 'phong-van' ? INTERVIEWS.find((x) => x.id === id) : undefined;
   return (
     <div className="page">
       <h1>Ôn tập</h1>
-      <nav className="subnav" aria-label="Cách ôn">
-        {PARTS.map((p) => (
-          <a key={p.id} href={`#/on-tap${p.id && `/${p.id}`}`} aria-current={p.id === part ? 'page' : undefined}>
-            {p.label}
-          </a>
-        ))}
-      </nav>
+      <ReviewNav at={`#/on-tap${part && `/${part}`}`} />
       {part === 'thi' ? (
         <Exam />
       ) : interview ? (
@@ -56,10 +63,7 @@ function Cards() {
   const [seen, setSeen] = useState(0);
   const today = dayNumber();
 
-  const met = useMemo(
-    () => TERMS.filter((g) => missions[g.lesson.id]?.length || answers[g.lesson.id]?.some((a) => a !== null)),
-    [missions, answers],
-  );
+  const met = useMemo(() => metTerms({ missions, answers }), [missions, answers]);
   const pool = scope === 'met' && met.length ? met : TERMS;
   const deck = useMemo(() => deckOf(cards, today, pool), [cards, today, pool]);
   const current = queue?.length ? TERMS.find((g) => cardId(g) === queue[0]) : undefined;

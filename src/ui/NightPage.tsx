@@ -20,6 +20,8 @@ import { useProgress } from '../state/progress.ts';
 import { Session } from '../state/session.ts';
 import { useSession } from './hooks.ts';
 import { PlayStage } from './PlayStage.tsx';
+import { Crumb } from './Practice.tsx';
+import { Split } from './Split.tsx';
 
 export function NightPage({ id }: { id?: string }) {
   const night = id ? nightById(id) : undefined;
@@ -45,6 +47,7 @@ function Roster() {
   };
   return (
     <div className="page">
+      <Crumb to="#/thuc-hanh">Thực hành</Crumb>
       <h1>Ca trực đêm</h1>
       <p className="lead">
         Điện thoại reo lúc nửa đêm: tiệm đang có chuyện. Bạn chỉ biết khách kêu gì. Soi, đoán ra nguyên nhân, rồi chọn
@@ -142,75 +145,73 @@ function Watch({ night, seed, onAgain }: { night: Night; seed: number; onAgain: 
   const used = (id: ActionId, on?: string) => moves.some((m) => m.action === id && m.target === on);
   const no = NIGHTS.indexOf(night) + 1;
   return (
-    <div className="split lesson">
-      <div className="panel">
-        <div className="lesson-head">
-          <h1>Đêm {no}</h1>
-          <p>{report ? night.title : ringing ? 'Đang có sự cố' : 'Yên ắng'}</p>
-        </div>
-        <div className="panel-body" tabIndex={0} role="region" aria-label="Sổ trực">
-          {report ? (
-            <Debrief night={night} report={report} moves={moves} began={began ?? CALM} onAgain={onAgain} />
-          ) : (
-            <>
-              <p className={`call${ringing ? ' is-ringing' : ''}`} role="status">
-                <Phone size={18} aria-hidden />
-                <span>{ringing ? night.call : 'Chưa ai gọi. Ngó qua cho biết lúc bình thường trông thế nào.'}</span>
-              </p>
-              <h2>Hôm nay có gì thay đổi</h2>
-              <ul className="plain">
-                {night.diary.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-              <h2>Chữa thế nào</h2>
-              <p className="quiet">Bấm "Soi" dưới cảnh để theo chân một khách trước khi quyết định.</p>
-              <ul className="fixes">
-                {ACTIONS.map((a) => {
-                  const done = used(a.id, a.on ? target : undefined);
-                  return (
-                    <li key={a.id}>
-                      <div>
-                        <b>{a[names]}</b>
-                        <p>{a.about}</p>
-                        {a.on && (
-                          <select value={target} aria-label="Chọn xe" onChange={(e) => setTarget(e.target.value)}>
-                            {[...sim.nodes.values()]
-                              .filter((n) => n.model === 'cart')
-                              .map((n) => (
-                                <option key={n.id} value={n.id}>
-                                  {n[names]}
-                                </option>
-                              ))}
-                          </select>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        className="button button-small"
-                        disabled={!ringing || done}
-                        aria-label={`Làm: ${a[names]}`}
-                        onClick={() => act(a.id)}
-                      >
-                        {done ? 'Đã làm' : 'Làm'}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {moves.length > 0 && (
-                <p className="quiet" role="status">
-                  {steady.current !== null
-                    ? 'Có vẻ ổn rồi, đợi thêm vài giây cho chắc.'
-                    : 'Đang chờ xem có đỡ không. Nếu vẫn vậy thì soi lại.'}
-                </p>
-              )}
-            </>
-          )}
-        </div>
+    <Split stage={<PlayStage session={session} />}>
+      <div className="lesson-head">
+        <Crumb to="#/ca-truc">Bảng trực</Crumb>
+        <h1>Đêm {no}</h1>
+        <p>{report ? night.title : ringing ? 'Đang có sự cố' : 'Yên ắng'}</p>
       </div>
-      <PlayStage session={session} />
-    </div>
+      <div className="panel-body" tabIndex={0} role="region" aria-label="Sổ trực">
+        {report ? (
+          <Debrief night={night} report={report} moves={moves} began={began ?? CALM} onAgain={onAgain} />
+        ) : (
+          <>
+            <p className={`call${ringing ? ' is-ringing' : ''}`} role="status">
+              <Phone size={18} aria-hidden />
+              <span>{ringing ? night.call : 'Chưa ai gọi. Ngó qua cho biết lúc bình thường trông thế nào.'}</span>
+            </p>
+            <h2>Hôm nay có gì thay đổi</h2>
+            <ul className="plain">
+              {night.diary.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+            <h2>Chữa thế nào</h2>
+            <p className="quiet">Bấm "Soi" dưới cảnh để theo chân một khách trước khi quyết định.</p>
+            <ul className="fixes">
+              {ACTIONS.map((a) => {
+                const done = used(a.id, a.on ? target : undefined);
+                return (
+                  <li key={a.id}>
+                    <div>
+                      <b>{a[names]}</b>
+                      <p>{a.about}</p>
+                      {a.on && (
+                        <select value={target} aria-label="Chọn xe" onChange={(e) => setTarget(e.target.value)}>
+                          {[...sim.nodes.values()]
+                            .filter((n) => n.model === 'cart')
+                            .map((n) => (
+                              <option key={n.id} value={n.id}>
+                                {n[names]}
+                              </option>
+                            ))}
+                        </select>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="button button-small"
+                      disabled={!ringing || done}
+                      aria-label={`Làm: ${a[names]}`}
+                      onClick={() => act(a.id)}
+                    >
+                      {done ? 'Đã làm' : 'Làm'}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {moves.length > 0 && (
+              <p className="quiet" role="status">
+                {steady.current !== null
+                  ? 'Có vẻ ổn rồi, đợi thêm vài giây cho chắc.'
+                  : 'Đang chờ xem có đỡ không. Nếu vẫn vậy thì soi lại.'}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </Split>
   );
 }
 

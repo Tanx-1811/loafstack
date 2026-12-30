@@ -1,7 +1,9 @@
-import { BookOpen, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { BookOpen, Layers, NotebookPen, Search, Settings2, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { lessonById } from '../lessons/index.ts';
+import { COMMAND, isApp } from '../lib/native.ts';
 import { useProgress } from '../state/progress.ts';
+import { useView } from '../state/view.ts';
 import { Glossary } from './Glossary.tsx';
 import { Guard } from './Guard.tsx';
 import { Home } from './Home.tsx';
@@ -11,19 +13,31 @@ import { Mark } from './Logo.tsx';
 import { NightPage } from './NightPage.tsx';
 import { Notebook } from './Notebook.tsx';
 import { Palette, Shortcuts } from './Palette.tsx';
+import { PracticePage } from './Practice.tsx';
 import { ReviewPage } from './ReviewPage.tsx';
+import { Settings, stepText, TEXT } from './Settings.tsx';
 import { StreetPage } from './StreetPage.tsx';
 import { WorkshopPage } from './WorkshopPage.tsx';
 
+/** Four places, so that they all fit under a thumb on a phone. */
 const LINKS = [
-  { to: '#/', page: '', label: 'Bài học' },
-  { to: '#/pho', page: 'pho', label: 'Phố của bạn' },
-  { to: '#/xuong', page: 'xuong', label: 'Xưởng' },
-  { to: '#/ca-truc', page: 'ca-truc', label: 'Ca trực' },
-  { to: '#/on-tap', page: 'on-tap', label: 'Ôn tập' },
-  { to: '#/tu-dien', page: 'tu-dien', label: 'Từ điển' },
-  { to: '#/so-tay', page: 'so-tay', label: 'Sổ tay' },
+  { to: '#/', label: 'Bài học', icon: BookOpen, pages: ['', 'bai'] },
+  { to: '#/thuc-hanh', label: 'Thực hành', icon: Wrench, pages: ['thuc-hanh', 'pho', 'xuong', 'ca-truc'] },
+  { to: '#/on-tap', label: 'Ôn tập', icon: Layers, pages: ['on-tap', 'tu-dien'] },
+  { to: '#/so-tay', label: 'Sổ tay', icon: NotebookPen, pages: ['so-tay'] },
 ];
+
+const TITLES: Record<string, string> = {
+  'thuc-hanh': 'Thực hành',
+  pho: 'Phố của bạn',
+  xuong: 'Xưởng',
+  'ca-truc': 'Ca trực đêm',
+  'on-tap': 'Ôn tập',
+  'tu-dien': 'Từ điển',
+  'so-tay': 'Sổ tay',
+};
+
+type Dialog = 'find' | 'keys' | 'settings' | null;
 
 export function App() {
   const { path, query } = useRoute();
@@ -37,19 +51,41 @@ export function App() {
 
   const title = lesson
     ? `${lesson.title} (${lesson.topic})`
-    : (LINKS.find((l) => l.page && l.page === page)?.label ?? 'Học System Design qua một xe bánh mì 3D');
+    : (TITLES[page] ?? 'Học System Design qua một xe bánh mì 3D');
   useEffect(() => {
     document.title = `${title} | Loafstack`;
     window.scrollTo(0, 0);
   }, [title]);
 
-  const [dialog, setDialog] = useState<'find' | 'keys' | null>(null);
+  const text = useProgress((s) => s.text);
+  useEffect(() => {
+    document.documentElement.style.fontSize = text === 'normal' ? '' : `${TEXT[text]}%`;
+  }, [text]);
+
+  const [dialog, setDialog] = useState<Dialog>(null);
+  useEffect(() => {
+    // Sent by the menu bar of the Mac app.
+    const on = (e: Event) => {
+      const what = (e as CustomEvent<string>).detail;
+      const { text: now, set } = useProgress.getState();
+      if (what === 'find' || what === 'settings') setDialog(what);
+      else if (what === 'wide') useView.getState().toggleWide();
+      else if (what === 'bigger') set({ text: stepText(now, 1) });
+      else if (what === 'smaller') set({ text: stepText(now, -1) });
+    };
+    window.addEventListener('loafstack-menu', on);
+    return () => window.removeEventListener('loafstack-menu', on);
+  }, []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest('input, textarea, select, dialog');
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setDialog('find');
+      } else if (isApp() && (e.metaKey || e.ctrlKey) && LINKS[Number(e.key) - 1]) {
+        // A browser keeps these keys for its own tabs.
+        e.preventDefault();
+        window.location.hash = LINKS[Number(e.key) - 1]!.to;
       } else if (e.key === '?' && !typing) setDialog('keys');
     };
     window.addEventListener('keydown', on);
@@ -68,13 +104,16 @@ export function App() {
       >
         Tới nội dung chính
       </a>
-      <Header page={page === 'bai' ? '' : page} onFind={() => setDialog('find')} />
+      <Header page={page} onOpen={setDialog} />
       <Palette open={dialog === 'find'} onClose={() => setDialog(null)} />
       <Shortcuts open={dialog === 'keys'} onClose={() => setDialog(null)} />
+      <Settings open={dialog === 'settings'} onClose={() => setDialog(null)} onKeys={() => setDialog('keys')} />
       <main id="noi-dung" tabIndex={-1}>
         <Guard key={path.join('/')}>
           {lesson ? (
             <LessonPage key={lesson.id} lesson={lesson} query={query} />
+          ) : page === 'thuc-hanh' ? (
+            <PracticePage />
           ) : page === 'pho' ? (
             <StreetPage query={query} />
           ) : page === 'xuong' ? (
@@ -98,62 +137,32 @@ export function App() {
   );
 }
 
-function Header({ page, onFind }: { page: string; onFind: () => void }) {
-  const [open, setOpen] = useState(false);
-  const names = useProgress((s) => s.names);
-  const setNames = useProgress((s) => s.setNames);
-  const setTheme = useProgress((s) => s.setTheme);
-  const dark = useDark();
+function Header({ page, onOpen }: { page: string; onOpen: (d: Dialog) => void }) {
   return (
     <header className="header">
       <a className="brand" href="#/" aria-label="Loafstack, về trang chủ">
         <Mark size={28} />
         <span>Loafstack</span>
       </a>
-      <nav className={open ? 'nav is-open' : 'nav'} aria-label="Chính">
-        {LINKS.map((l) => (
-          <a key={l.to} href={l.to} aria-current={l.page === page ? 'page' : undefined} onClick={() => setOpen(false)}>
-            {l.label}
+      <nav className="nav" aria-label="Chính">
+        {LINKS.map(({ to, label, icon: Icon, pages }) => (
+          <a key={to} href={to} aria-current={pages.includes(page) ? 'page' : undefined}>
+            <Icon size={21} aria-hidden /> {label}
           </a>
         ))}
       </nav>
       <div className="header-tools">
-        <div className="segments segments-small" role="radiogroup" aria-label="Cách gọi tên">
-          <label className={names === 'shop' ? 'on' : ''} title="Gọi tên theo câu chuyện tiệm bánh mì">
-            <input type="radio" name="names" checked={names === 'shop'} onChange={() => setNames('shop')} />
-            Tiệm
-          </label>
-          <label className={names === 'tech' ? 'on' : ''} title="Gọi tên theo thuật ngữ kỹ thuật">
-            <input type="radio" name="names" checked={names === 'tech'} onChange={() => setNames('tech')} />
-            Kỹ thuật
-          </label>
-        </div>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={onFind}
-          aria-label="Tìm nhanh"
-          title="Tìm nhanh (Ctrl K)"
-        >
-          <Search size={19} />
+        <button type="button" className="find" onClick={() => onOpen('find')}>
+          <Search size={18} aria-hidden /> <span>Tìm bài, thuật ngữ</span> <kbd aria-hidden>{COMMAND} K</kbd>
         </button>
         <button
           type="button"
           className="icon-button"
-          onClick={() => setTheme(dark ? 'light' : 'dark')}
-          aria-label={dark ? 'Chuyển sang ban ngày' : 'Chuyển sang ban đêm'}
-          title={dark ? 'Ban ngày' : 'Ban đêm'}
+          onClick={() => onOpen('settings')}
+          aria-label="Tuỳ chọn"
+          title="Tuỳ chọn"
         >
-          {dark ? <Sun size={19} /> : <Moon size={19} />}
-        </button>
-        <button
-          type="button"
-          className="icon-button nav-toggle"
-          aria-expanded={open}
-          aria-label="Mở danh mục"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
+          <Settings2 size={20} />
         </button>
       </div>
     </header>

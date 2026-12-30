@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GLOSSARY, LESSONS } from '../lessons/index.ts';
+import { COMMAND } from '../lib/native.ts';
 import { plain } from '../lib/text.ts';
 import { NIGHTS } from '../oncall/nights.ts';
 import { INTERVIEWS } from '../review/interviews.ts';
@@ -22,6 +23,7 @@ const item = (kind: string, title: string, to: string, more = ''): Item => ({
 
 const ITEMS: Item[] = [
   item('Trang', 'Trang chủ', '#/', 'home bai hoc'),
+  item('Trang', 'Thực hành', '#/thuc-hanh', 'practice'),
   item('Trang', 'Phố của bạn', '#/pho'),
   item('Trang', 'Xưởng', '#/xuong', 'workshop thiet ke'),
   item('Trang', 'Ca trực đêm', '#/ca-truc', 'on call incident su co'),
@@ -133,15 +135,16 @@ export function Palette({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 const KEYS: [string, string][] = [
-  ['Ctrl K hoặc ⌘ K', 'Tìm nhanh'],
+  [`${COMMAND} K`, 'Tìm nhanh'],
   ['?', 'Mở bảng này'],
   ['Phím cách', 'Tạm dừng, chạy tiếp'],
   ['R', 'Chạy lại từ đầu'],
   ['C', 'Đưa góc nhìn về ban đầu'],
   ['I', 'Soi: hành trình, nhật ký, biểu đồ'],
+  ['F', 'Chỉ xem cảnh phố, giấu bảng bên cạnh'],
   ['Mũi tên', 'Dời món đang chọn trong xưởng'],
   ['Delete', 'Bỏ món đang chọn trong xưởng'],
-  ['Ctrl Z hoặc ⌘ Z', 'Hoàn tác trong xưởng'],
+  [`${COMMAND} Z`, 'Hoàn tác trong xưởng'],
   ['1, 2, 3', 'Chấm thẻ nhớ'],
 ];
 

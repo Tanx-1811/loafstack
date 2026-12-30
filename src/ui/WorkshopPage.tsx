@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dec, money, perSec, sec } from '../lessons/common.ts';
+import { COMMAND } from '../lib/native.ts';
 import { comfortable, sweep, type LoadPoint } from '../sim/measure.ts';
 import type { Params } from '../sim/types.ts';
 import { useProgress } from '../state/progress.ts';
@@ -54,6 +55,8 @@ import { copyText, shareUrl } from './clipboard.ts';
 import { Controls, paramsFromQuery } from './Controls.tsx';
 import { Legend, LineChart, type Series } from './LineChart.tsx';
 import { PlayStage } from './PlayStage.tsx';
+import { Crumb } from './Practice.tsx';
+import { Split } from './Split.tsx';
 
 type TabId = 'de' | 'dung' | 'thu';
 const TABS: { id: TabId; label: string }[] = [
@@ -181,106 +184,108 @@ function Workshop({ brief, query }: { brief?: Brief; query: URLSearchParams }) {
   };
 
   return (
-    <div className="split lesson">
-      <div className="panel">
-        <div className="lesson-head">
-          <h1>{brief ? brief.title : 'Xưởng'}</h1>
-          <p>{brief ? 'Đề trong xưởng' : 'Tự đặt từng món, tự nối đường, rồi thử cho tới khi gãy.'}</p>
-        </div>
-        <div className="tabs" role="tablist" aria-label="Các phần của xưởng">
-          {TABS.map((t, i) => (
-            <button
-              key={t.id}
-              id={`tab-${t.id}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              aria-controls="phan"
-              tabIndex={tab === t.id ? 0 : -1}
-              onClick={() => setTab(t.id)}
-              onKeyDown={(e) => {
-                const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-                if (!by) return;
-                const to = TABS[(i + by + TABS.length) % TABS.length]!;
-                setTab(to.id);
-                document.getElementById(`tab-${to.id}`)?.focus();
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="panel-body" id="phan" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
-          {tab === 'de' &&
-            (brief ? (
-              <BriefCard brief={brief} design={design} onShow={show} onBuild={() => setTab('dung')} />
-            ) : (
-              <Lobby
-                design={design}
-                params={params}
-                onShow={show}
-                onTraffic={setTraffic}
-                onBuild={() => setTab('dung')}
-              />
-            ))}
-          {tab === 'dung' && (
-            <Builder
-              design={design}
-              budget={brief?.budget}
-              selected={selected}
-              problem={problem}
-              canUndo={past.length > 0}
-              canRedo={future.length > 0}
-              onTravel={travel}
-              onSelect={(id) => {
-                setSelected(id);
-                setProblem(null);
-              }}
-              onShow={show}
-              onConnect={connect}
-              onRemove={drop}
-            />
+    <Split
+      stage={
+        <PlayStage
+          session={session}
+          selection={{ id: selected, pick }}
+          onMove={(id, x, z, done) => {
+            show(move(live.current, id, x, z), done);
+          }}
+          cardTools={(id) => (
+            <div className="card-tools">
+              <button type="button" className="button button-small" onClick={() => setFrom(id)}>
+                <Route size={16} aria-hidden /> Nối tới…
+              </button>
+              <button type="button" className="button button-small" onClick={() => drop(id)}>
+                <Trash2 size={16} aria-hidden /> Bỏ đi
+              </button>
+            </div>
           )}
-          {tab === 'thu' && <Trials design={design} params={params} slot={slot} />}
-        </div>
+          note={
+            from ? (
+              <>
+                <p>
+                  Bấm vào chỗ mà <b>{nameOf(design, from)}</b> sẽ gọi tới.
+                </p>
+                <button type="button" className="button button-small" onClick={() => setFrom(null)}>
+                  Thôi
+                </button>
+              </>
+            ) : problem && tab !== 'dung' ? (
+              <>
+                <p>{problem}</p>
+                <button type="button" className="button button-small" onClick={() => setProblem(null)}>
+                  Đã hiểu
+                </button>
+              </>
+            ) : undefined
+          }
+        />
+      }
+    >
+      <div className="lesson-head">
+        {brief ? <Crumb to="#/xuong">Xưởng</Crumb> : <Crumb to="#/thuc-hanh">Thực hành</Crumb>}
+        <h1>{brief ? brief.title : 'Xưởng'}</h1>
+        <p>{brief ? 'Đề trong xưởng' : 'Tự đặt từng món, tự nối đường, rồi thử cho tới khi gãy.'}</p>
       </div>
-      <PlayStage
-        session={session}
-        selection={{ id: selected, pick }}
-        onMove={(id, x, z, done) => {
-          show(move(live.current, id, x, z), done);
-        }}
-        cardTools={(id) => (
-          <div className="card-tools">
-            <button type="button" className="button button-small" onClick={() => setFrom(id)}>
-              <Route size={16} aria-hidden /> Nối tới…
-            </button>
-            <button type="button" className="button button-small" onClick={() => drop(id)}>
-              <Trash2 size={16} aria-hidden /> Bỏ đi
-            </button>
-          </div>
+      <div className="tabs" role="tablist" aria-label="Các phần của xưởng">
+        {TABS.map((t, i) => (
+          <button
+            key={t.id}
+            id={`tab-${t.id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            aria-controls="phan"
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => {
+              const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+              if (!by) return;
+              const to = TABS[(i + by + TABS.length) % TABS.length]!;
+              setTab(to.id);
+              document.getElementById(`tab-${to.id}`)?.focus();
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="panel-body" id="phan" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
+        {tab === 'de' &&
+          (brief ? (
+            <BriefCard brief={brief} design={design} onShow={show} onBuild={() => setTab('dung')} />
+          ) : (
+            <Lobby
+              design={design}
+              params={params}
+              onShow={show}
+              onTraffic={setTraffic}
+              onBuild={() => setTab('dung')}
+            />
+          ))}
+        {tab === 'dung' && (
+          <Builder
+            design={design}
+            budget={brief?.budget}
+            selected={selected}
+            problem={problem}
+            canUndo={past.length > 0}
+            canRedo={future.length > 0}
+            onTravel={travel}
+            onSelect={(id) => {
+              setSelected(id);
+              setProblem(null);
+            }}
+            onShow={show}
+            onConnect={connect}
+            onRemove={drop}
+          />
         )}
-        note={
-          from ? (
-            <>
-              <p>
-                Bấm vào chỗ mà <b>{nameOf(design, from)}</b> sẽ gọi tới.
-              </p>
-              <button type="button" className="button button-small" onClick={() => setFrom(null)}>
-                Thôi
-              </button>
-            </>
-          ) : problem && tab !== 'dung' ? (
-            <>
-              <p>{problem}</p>
-              <button type="button" className="button button-small" onClick={() => setProblem(null)}>
-                Đã hiểu
-              </button>
-            </>
-          ) : undefined
-        }
-      />
-    </div>
+        {tab === 'thu' && <Trials design={design} params={params} slot={slot} />}
+      </div>
+    </Split>
   );
 }
 
@@ -367,7 +372,6 @@ function BriefCard({
         </button>
       </div>
       <nav className="after" aria-label="Đề khác">
-        <a href="#/xuong">Tất cả đề</a>
         {next && (
           <a href={`#/xuong/${next.id}`}>
             Đề sau: {next.title} <ArrowRight size={15} aria-hidden />
@@ -567,7 +571,7 @@ function Builder({
           disabled={!canUndo}
           onClick={() => onTravel(true)}
           aria-label="Hoàn tác"
-          title="Hoàn tác (Ctrl+Z)"
+          title={`Hoàn tác (${COMMAND} Z)`}
         >
           <Undo2 size={18} />
         </button>
@@ -577,7 +581,7 @@ function Builder({
           disabled={!canRedo}
           onClick={() => onTravel(false)}
           aria-label="Làm lại"
-          title="Làm lại (Ctrl+Shift+Z)"
+          title={`Làm lại (${COMMAND} Shift Z)`}
         >
           <Redo2 size={18} />
         </button>

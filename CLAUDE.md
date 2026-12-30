@@ -16,15 +16,23 @@ Web dạy System Design, CI/CD, bảo mật API bằng mô phỏng xe bánh mì 
 
 ## App máy tính
 
-`desktop/` là vỏ Electron, phục vụ `dist/` qua `app://loafstack/`. Trang không được chạm vào máy và không ra mạng (CSP trong `desktop/files.mjs`); đừng nới. Trong `main.mjs` không được `await app.whenReady()` ở cấp ngoài cùng, app sẽ treo. Ký ad-hoc: không dùng chứng chỉ có sẵn trong keychain của máy.
+`src-tauri/` là vỏ Rust (Tauri 2), nhúng `dist/`. Trang không ra mạng (CSP trong `tauri.conf.json`) và chỉ gọi được hai lệnh `save_progress`, `save_file` (`capabilities/main.json`, `build.rs`); đừng nới. Phần trang nói chuyện với app nằm ở `src/lib/native.ts`.
+
+- Tiến độ trong app: `localStorage` cộng tệp `progress.json` trong thư mục dữ liệu; bản nào mới hơn thì dùng, quyết định trước khi trang chạy.
+- macOS không có công cụ lái WebView từ ngoài, nên `npm run test:app` dựng bản có tính năng `selftest`, chạy `src-tauri/selftest/check.js` trong cửa sổ thật rồi đọc báo cáo. Tính năng này không bao giờ có trong bản phát hành.
+- Dmg tự ghép bằng `hdiutil` trong `scripts/app.mjs`, bố cục cửa sổ lấy từ `src-tauri/dmg/window.DS_Store`; không điều khiển Finder.
+- Ký ad-hoc: không dùng chứng chỉ có sẵn trong keychain của máy.
+- Phiên bản chỉ sửa ở `package.json`.
 
 ## Giao diện
 
-Phẳng, một màu nhấn xanh coban, viền mảnh trung tính. Không gradient, không vạch màu ở cạnh, không ô nền sau biểu tượng. Màu lấy từ biến trong `src/styles.css`, màu cảnh lấy từ `src/scene/palette.ts`.
+Phẳng, một màu nhấn xanh coban, viền mảnh trung tính. Không gradient, không vạch màu ở cạnh, không ô nền sau biểu tượng. Màu lấy từ biến trong `src/styles.css`, màu cảnh lấy từ `src/scene/palette.ts`. Chữ nhỏ nhất 0.875rem. Dùng `rem` để cỡ chữ trong Tuỳ chọn có tác dụng.
+
+Trang có cảnh phố dùng khung `Split`. Mục mới trong thanh điều hướng: đừng, chỉ có bốn chỗ; đặt nó vào Thực hành hoặc Ôn tập.
 
 ## Lệnh
 
-- `npm run dev` (cổng 5190), `npm test`, `npm run test:e2e` (tự build, cổng 4190), `npm run test:app` (mở cửa sổ thật), `npm run lint`, `npx tsc -b`.
+- `npm run dev` (cổng 5190), `npm test`, `npm run test:e2e` (tự build, cổng 5191), `npm run test:rust`, `npm run test:app` (mở cửa sổ thật), `npm run lint`, `npx tsc -b`.
 - `npm run app:mac`, `npm run app:win`: ra `release/` (không commit).
 - Thêm `?debug` trước dấu `#` để có `window.__loafstack` (Session): `skip(20)` tua 20 giây, `act(id)`, `toggleDown(id)`.
 - Đổi cảnh thì chạy `npm run screenshots` rồi `npm run brand`.
@@ -33,4 +41,4 @@ Phẳng, một màu nhấn xanh coban, viền mảnh trung tính. Không gradien
 
 CI chỉ được chạy khi người chủ tự đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Workflow là `.github/workflows/release.yml`. Repo công khai Tanx-1811/loafstack. Giấy phép MIT.
 
-Đã cân nhắc viết lại bằng Rust (2026-12-30) và không làm: mô phỏng chỉ tốn 0,0013 ms mỗi khung hình, 97% dung lượng app là Chromium.
+Chỉ vỏ app viết bằng Rust. Mô phỏng giữ TypeScript: đo được 0,0013 ms mỗi khung hình, chuyển sang Rust không nhanh hơn mà mất phần dùng chung với web.

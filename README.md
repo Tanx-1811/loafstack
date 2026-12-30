@@ -20,9 +20,13 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 - **Ôn tập**: thẻ nhớ tự hẹn ngày quay lại, bài thi trộn câu hỏi, 5 đề phỏng vấn có bấm giờ.
 - **5 phòng thí nghiệm**: tính số máy, cộng dồn số 9, sửa JWT, SQL injection, chữ ký webhook. JWT và HMAC dùng mật mã thật của trình duyệt.
 - **Nút Tiệm / Kỹ thuật**: đổi mọi nhãn giữa tên trong câu chuyện và thuật ngữ trong nghề.
+- **Chỗ học hôm nay**: mở lại là thấy bài đang dở, số thẻ tới hạn, đề và đêm trực tiếp theo, bảy ngày gần nhất.
+- **Tuỳ chọn**: cỡ chữ, sáng hoặc tối, độ nét của cảnh 3D. Mặc định cảnh tự giảm nét khi máy vẽ không kịp.
 - **Tìm nhanh** bằng Ctrl K, từ điển 115 thuật ngữ tìm được không dấu, sổ tay tải về dạng Markdown, 12 dấu mộc, và liên kết chia sẻ đúng cấu hình đang chạy.
 - **Lưu tiến độ ra tệp** để mang sang máy khác.
 - Giao diện sáng và tối, dùng được bằng bàn phím và trên điện thoại. Máy không có WebGL vẫn học được bằng danh sách.
+
+![Trang chủ của người đang học](docs/screenshots/hom-nay.png)
 
 | Ban đêm trên phố                                 | Phòng thí nghiệm SQL                                       |
 | ------------------------------------------------ | ---------------------------------------------------------- |
@@ -36,15 +40,17 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 
 Tải bộ cài cho Mac và Windows ở trang [Releases](https://github.com/Tanx-1811/loafstack/releases). App chạy hoàn toàn không cần mạng. Cách cài và cách qua cảnh báo lần đầu mở: [docs/cai-dat.md](docs/cai-dat.md).
 
-Tự đóng gói từ mã nguồn:
+Vỏ app viết bằng Rust (Tauri), dùng bộ hiện trang có sẵn của hệ điều hành nên bộ cài chỉ vài MB. Trang bên trong không ra mạng, và chỉ gọi được đúng hai việc của máy: lưu tiến độ, mở hộp thoại lưu tệp.
+
+Tự đóng gói từ mã nguồn, cần thêm [Rust](https://rustup.rs):
 
 ```bash
 npm run app        # mở thử, không đóng gói
-npm run app:mac    # release/Loafstack-<bản>-mac-arm64.dmg và -mac-x64.dmg
+npm run app:mac    # release/Loafstack-<bản>-mac.dmg, chạy cả chip Apple và Intel
 npm run app:win    # release/Loafstack-<bản>-windows-setup.exe
 ```
 
-Đóng gói bản Windows làm được ngay trên máy Mac.
+Đóng gói bản Windows ngay trên Mac cũng được, sau khi `brew install mingw-w64 makensis`.
 
 ## Chạy trong trình duyệt
 
@@ -65,6 +71,7 @@ npm run dev        # http://localhost:5190
 | R         | Dọn sạch khách, chạy lại |
 | C         | Đưa góc nhìn về ban đầu  |
 | I         | Mở ngăn Soi              |
+| F         | Chỉ xem cảnh phố         |
 | Ctrl K    | Tìm nhanh                |
 | ?         | Xem mọi phím tắt         |
 | Esc       | Đóng thẻ thông tin       |
@@ -74,7 +81,7 @@ npm run dev        # http://localhost:5190
 - Con số trong mô phỏng được thu nhỏ và quay chậm khoảng 10 lần so với máy chủ thật để mắt theo kịp. Chúng cho thấy quy luật, không thay cho việc đo trên hệ thống của bạn.
 - Bước "Giảng lại" chỉ dò xem bài viết có nhắc tới các ý chính hay chưa. Nó không hiểu nội dung và không chấm đúng sai.
 - Phòng thí nghiệm SQL mô phỏng vài dạng câu lệnh, không có cơ sở dữ liệu thật.
-- Tiến độ và ghi chép chỉ nằm trên máy đang dùng (`localStorage`). Bản web và bản app giữ riêng; muốn chuyển thì lưu ra tệp trong Sổ tay.
+- Tiến độ và ghi chép chỉ nằm trên máy đang dùng (`localStorage`; bản app ghi thêm ra một tệp). Bản web và bản app giữ riêng; muốn chuyển thì lưu ra tệp trong Sổ tay.
 - App chưa ký bằng chứng chỉ trả phí của Apple hay Microsoft, nên lần đầu mở máy sẽ cảnh báo.
 
 ## Thêm một bài mới
@@ -88,13 +95,14 @@ Mỗi nhiệm vụ phải kèm một lời giải `demo`. Bộ kiểm thử ch�
 ```bash
 npm test              # mô phỏng, lời giải từng nhiệm vụ, nội dung
 npm run test:e2e      # trình duyệt thật, kèm quét khả năng tiếp cận
-npm run test:app      # mở app thật, có hiện cửa sổ
+npm run test:rust     # vỏ app: định dạng, soát lỗi, kiểm thử
+npm run test:app      # app tự kiểm tra trong cửa sổ thật
 npm run lint
 npm run screenshots   # chụp lại ảnh trong docs/screenshots
 npm run brand         # vẽ lại biểu tượng và ảnh bìa
 ```
 
-Lần đầu chạy kiểm thử trình duyệt cần `npx playwright install chromium`.
+Lần đầu chạy kiểm thử trình duyệt cần `npx playwright install chromium webkit`.
 
 ## Phát hành
 

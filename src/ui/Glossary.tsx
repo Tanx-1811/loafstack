@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { GLOSSARY, TRACKS } from '../lessons/index.ts';
 import type { TrackId } from '../lessons/types.ts';
 import { plain } from '../lib/text.ts';
+import { ReviewNav } from './ReviewPage.tsx';
 
 export function Glossary() {
   const [query, setQuery] = useState('');
@@ -17,7 +18,8 @@ export function Glossary() {
   }, [query, track]);
   return (
     <div className="page">
-      <h1>Từ điển tiệm và kỹ thuật</h1>
+      <h1>Từ điển</h1>
+      <ReviewNav at="#/tu-dien" />
       <p className="lead">{GLOSSARY.length} thuật ngữ, mỗi từ đều có hình ảnh tương ứng ở tiệm bánh mì.</p>
       <div className="filters">
         <label className="search">

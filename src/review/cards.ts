@@ -44,3 +44,8 @@ export function deckOf(
   const fresh = pool.filter((g) => !cards[cardId(g)]).slice(0, Math.max(0, room));
   return { due, fresh };
 }
+
+/** Terms of the lessons this person has touched; the ones worth asking about first. */
+export function metTerms(s: { missions: Record<string, string[]>; answers: Record<string, (number | null)[]> }) {
+  return TERMS.filter((g) => s.missions[g.lesson.id]?.length || s.answers[g.lesson.id]?.some((a) => a !== null));
+}

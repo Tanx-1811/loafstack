@@ -1,12 +1,14 @@
-import { Activity, Check, Focus, Pause, Play, Power, RotateCcw, Wrench, X } from 'lucide-react';
+import { Activity, Check, Focus, Maximize2, Minimize2, Pause, Play, Power, RotateCcw, Wrench, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Readout } from '../lessons/types.ts';
 import type { NodeDef } from '../sim/types.ts';
 import { useProgress } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
+import { useView } from '../state/view.ts';
 import { useCalm, useDark, useMedia, useSession, webglWorks } from './hooks.ts';
 import { Inspector } from './Inspector.tsx';
 import { REASONS } from './reasons.ts';
+import { NamesChoice } from './Settings.tsx';
 
 const Stage = lazy(() => import('../scene/Stage.tsx').then((m) => ({ default: m.Stage })));
 
@@ -41,6 +43,7 @@ export function PlayStage({
 }: Props) {
   const dark = useDark();
   const calm = useCalm();
+  const quality = useProgress((s) => s.quality);
   const small = useMedia('(max-width: 999px)');
   const [own, setOwn] = useState<string | null>(null);
   const selected = selection ? selection.id : own;
@@ -74,6 +77,7 @@ export function PlayStage({
       } else if (e.key === 'r') session.reset();
       else if (e.key === 'c') setRecentre((n) => n + 1);
       else if (e.key === 'i') setInspecting((v) => !v);
+      else if (e.key === 'f') useView.getState().toggleWide();
       else if (e.key === 'Escape') pick.current(null);
     };
     window.addEventListener('keydown', on);
@@ -88,6 +92,7 @@ export function PlayStage({
             session={session}
             dark={dark}
             calm={calm}
+            quality={quality}
             interactive={interactive}
             active={active}
             insets={insets}
@@ -261,6 +266,9 @@ function Readouts({ session }: { session: Session }) {
   const { sim, snap, scene } = session;
   const codes = [...sim.codes()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   const settling = sim.t < 2.5;
+  // The fine print in brackets does not fit on a phone.
+  const narrow = useMedia('(max-width: 999px)');
+  const short = (label: string) => (narrow ? label.replace(/ \(.*\)$/, '') : label);
   return (
     <div className="readouts">
       <dl tabIndex={0} aria-label="Các chỉ số đang chạy">
@@ -268,7 +276,7 @@ function Readouts({ session }: { session: Session }) {
           const tone = settling ? undefined : r.tone?.(sim, snap);
           return (
             <div key={r.id} className="readout">
-              <dt>{names === 'shop' ? r.shop : r.tech}</dt>
+              <dt>{short(names === 'shop' ? r.shop : r.tech)}</dt>
               <dd className={tone}>{r.value(sim, snap)}</dd>
               {r.spark && <Spark data={(session.history.get(r.id) ?? []).slice(-60)} />}
             </div>
@@ -299,6 +307,7 @@ function Bar({
   onInspect: () => void;
 }) {
   useSession(session);
+  const { wide, toggleWide } = useView();
   return (
     <div className="bar">
       <button
@@ -344,7 +353,17 @@ function Bar({
       >
         <Activity size={18} aria-hidden /> Soi
       </button>
-      <span className="bar-note">Quay chậm khoảng 10 lần so với máy chủ thật</span>
+      <NamesChoice name="ten-canh" />
+      <button
+        type="button"
+        className="icon-button"
+        onClick={toggleWide}
+        aria-pressed={wide}
+        title={wide ? 'Hiện lại bảng bên cạnh (F)' : 'Chỉ xem cảnh phố (F)'}
+        aria-label={wide ? 'Hiện lại bảng bên cạnh' : 'Chỉ xem cảnh phố'}
+      >
+        {wide ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+      </button>
     </div>
   );
 }
@@ -433,13 +452,14 @@ function Tip({ session }: { session: Session }) {
   useSession(session);
   const seen = useProgress((s) => s.tipSeen);
   const close = useProgress((s) => s.hideTip);
-  const touch = useMedia('(pointer: coarse)');
+  const touch = useMedia('(pointer: coarse), (max-width: 999px)');
   if (seen || session.demo) return null;
   return (
     <div className="demo-note tip">
       <p>
-        Kéo để xoay, {touch ? 'chụm hai ngón' : 'cuộn'} để phóng to. Bấm vào một xe hay một kho để xem bên trong, hoặc
-        cho nó sập.
+        {touch
+          ? 'Kéo để xoay. Bấm vào một xe hay một kho để xem bên trong.'
+          : 'Kéo để xoay, cuộn để phóng to. Bấm vào một xe hay một kho để xem bên trong, hoặc cho nó sập. Mọi thứ quay chậm khoảng 10 lần so với máy chủ thật.'}
       </p>
       <button type="button" className="button button-small" onClick={close}>
         Đã hiểu

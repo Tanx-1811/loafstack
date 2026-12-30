@@ -20,9 +20,21 @@ test('trang chủ', async ({ page }) => {
   await page.getByRole('slider').focus();
   await page.keyboard.press('End');
   await page.waitForTimeout(7000);
+  await page.getByRole('slider').blur();
   await page.screenshot({ path: `${DIR}/trang-chu.png` });
-  await page.locator('.menu').scrollIntoViewIfNeeded();
-  await page.locator('.menu').screenshot({ path: `${DIR}/thuc-don.png` });
+});
+
+test('trang chủ của người đang học', async ({ page }) => {
+  await page.addInitScript(() => {
+    const today = Math.floor(Date.now() / 86_400_000);
+    const missions = { 'mot-xe': ['dai', 'nhanh-tay', 'vung-an-toan'], 'them-xe': ['du-suc', 'tiet-kiem'] };
+    const state = { missions, days: [today - 5, today - 2, today - 1, today], tipSeen: true };
+    localStorage.setItem('loafstack:v1', JSON.stringify({ state, version: 1 }));
+  });
+  await page.goto('/#/');
+  await expect(page.locator('.today')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${DIR}/hom-nay.png` });
 });
 
 test('bài học ban ngày', async ({ page }) => {
@@ -88,15 +100,11 @@ test.describe('ảnh nhỏ ở trang chủ', () => {
     await page.screenshot({ path: `${DIR}/the-ca-truc.png` });
   });
 
-  test('ôn tập', async ({ page }) => {
-    await page.setViewportSize({ width: 720, height: 450 });
-    await page.goto('/#/on-tap');
-    await page.getByRole('button', { name: 'Bắt đầu lật thẻ' }).click();
-    await page.getByRole('button', { name: 'Lật thẻ' }).click();
-    await page.addStyleTag({
-      content: '.header,h1,.subnav,.deck>.quiet{display:none!important}.page{padding-top:40px!important}',
-    });
-    await page.screenshot({ path: `${DIR}/the-on-tap.png`, scale: 'css' });
+  test('phố', async ({ page }) => {
+    await open(page, `/?debug#/pho?${FULL}`, '__loafstack.skip(16)');
+    await bare(page);
+    await page.waitForTimeout(2000);
+    await page.screenshot({ path: `${DIR}/the-pho.png` });
   });
 });
 

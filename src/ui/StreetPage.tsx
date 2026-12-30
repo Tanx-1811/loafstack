@@ -4,26 +4,25 @@ import { useSession } from './hooks.ts';
 import { Missions } from './Missions.tsx';
 import { PlayPanel } from './PlayPanel.tsx';
 import { PlayStage } from './PlayStage.tsx';
+import { Crumb } from './Practice.tsx';
 import { usePlay } from './usePlay.ts';
+import { Split } from './Split.tsx';
 
 export function StreetPage({ query }: { query: URLSearchParams }) {
   const { session, toast } = usePlay(street, query);
   return (
-    <div className="split lesson">
-      <div className="panel">
-        <div className="lesson-head">
-          <h1>Phố của bạn</h1>
-          <p>Tự ghép mọi thứ đã học, từ 10 tới 100 triệu khách, với số tiền có hạn.</p>
-        </div>
-        <div className="panel-body">
-          <Bottleneck session={session} />
-          <PlayPanel session={session} path="pho" />
-          <h2>Tám mốc phải qua</h2>
-          <Missions session={session} />
-        </div>
+    <Split stage={<PlayStage session={session} toast={toast} />}>
+      <div className="lesson-head">
+        <Crumb to="#/thuc-hanh">Thực hành</Crumb>
+        <h1>Phố của bạn</h1>
+        <p>Tự ghép mọi thứ đã học, từ 10 tới 100 triệu khách, với số tiền có hạn.</p>
       </div>
-      <PlayStage session={session} toast={toast} />
-    </div>
+      <div className="panel-body">
+        <Bottleneck session={session} />
+        <Missions session={session} />
+        <PlayPanel session={session} path="pho" />
+      </div>
+    </Split>
   );
 }
 

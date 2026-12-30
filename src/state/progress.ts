@@ -1,11 +1,22 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { LESSONS } from '../lessons/index.ts';
 import type { Lesson } from '../lessons/types.ts';
 import { dayNumber, gradeCard, type Card, type Grade } from '../review/cards.ts';
+import { storage } from '../lib/native.ts';
 
 export type Names = 'shop' | 'tech';
 export type Theme = 'light' | 'dark' | 'auto';
+export type TextSize = 'normal' | 'large' | 'huge';
+/** How much work the 3D scene may ask of the computer. */
+export type Quality = 'auto' | 'sharp' | 'light';
+
+export interface Preferences {
+  names: Names;
+  theme: Theme;
+  text: TextSize;
+  quality: Quality;
+}
 
 export interface SavedDesign {
   id: string;
@@ -28,7 +39,7 @@ export interface ExamResult {
   total: number;
 }
 
-interface Progress {
+interface Progress extends Preferences {
   /** Completed missions per scene. */
   missions: Record<string, string[]>;
   /** Chosen answer per question. */
@@ -45,9 +56,8 @@ interface Progress {
   /** Best result per night on call. */
   nights: Record<string, NightResult>;
   exams: ExamResult[];
-  names: Names;
-  theme: Theme;
   tipSeen: boolean;
+  set: (patch: Partial<Preferences>) => void;
   gradeCard: (id: string, grade: Grade) => void;
   draft: (id: string, code: string | null) => void;
   saveDesign: (design: Omit<SavedDesign, 'id'>) => void;
@@ -59,8 +69,6 @@ interface Progress {
   answer: (lesson: string, index: number, choice: number | null) => void;
   clearAnswers: (lesson: string) => void;
   note: (lesson: string, text: string) => void;
-  setNames: (names: Names) => void;
-  setTheme: (theme: Theme) => void;
   hideTip: () => void;
   wipe: () => void;
 }
@@ -95,6 +103,8 @@ export const useProgress = create<Progress>()(
       ...EMPTY,
       names: 'shop',
       theme: 'auto',
+      text: 'normal',
+      quality: 'auto',
       tipSeen: false,
       addMission: (scene, mission) =>
         set((s) => {
@@ -133,12 +143,11 @@ export const useProgress = create<Progress>()(
       finishExam: (right, total) =>
         set((s) => ({ ...today(s), exams: [...s.exams, { day: dayNumber(), right, total }].slice(-50) })),
       restore: (saved) => set({ ...EMPTY, ...saved }),
-      setNames: (names) => set({ names }),
-      setTheme: (theme) => set({ theme }),
+      set: (patch) => set(patch),
       hideTip: () => set({ tipSeen: true }),
       wipe: () => set({ ...EMPTY }),
     }),
-    { name: 'loafstack:v1', version: 1 },
+    { name: 'loafstack:v1', version: 1, storage: createJSONStorage(() => storage) },
   ),
 );
 
@@ -156,8 +165,11 @@ export function lessonStatus(lesson: Lesson, saved: Saved): { status: Status; mi
 }
 
 /** The lesson to suggest next: the first one not finished yet. */
-export const nextLesson = (saved: Saved): Lesson =>
-  LESSONS.find((l) => lessonStatus(l, saved).status !== 'done') ?? LESSONS[0]!;
+/** The last lesson left half done, else the first untouched one. */
+export function nextLesson(saved: Saved): Lesson {
+  const at = (status: string) => (l: Lesson) => lessonStatus(l, saved).status === status;
+  return LESSONS.findLast(at('started')) ?? LESSONS.find(at('new')) ?? LESSONS[0]!;
+}
 
 /** Days in a row up to today, or up to yesterday when today has not started yet. */
 export function streakOf(days: number[], day = dayNumber()): number {
@@ -210,4 +222,10 @@ export function readBackup(text: string): Backup | null {
     nights: keep(d.nights, (v) => allNum(v, 'seconds', 'lost', 'extra', 'stars')),
     exams: list(d.exams, (v) => allNum(v, 'day', 'right', 'total')),
   };
+}
+
+/** Which of the last seven days had some learning in them, oldest first. */
+export function weekOf(days: number[], day = dayNumber()): { day: number; done: boolean }[] {
+  const set = new Set(days);
+  return Array.from({ length: 7 }, (_, i) => ({ day: day - 6 + i, done: set.has(day - 6 + i) }));
 }

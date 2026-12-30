@@ -46,6 +46,8 @@ test('học trọn một bài: chuyện, nhiệm vụ làm mẫu, giảng lại,
   await expect(page.locator('.demo-note')).toBeVisible();
   await skip(page, 60);
   await expect(first).toHaveClass(/is-done/);
+  await expect(page.locator('.mission.is-open')).toHaveCount(1);
+  await expect(page.locator('.mission').nth(1)).toHaveClass(/is-open/);
 
   await page.getByRole('tab', { name: 'Giảng lại' }).click();
   await page.locator('#giang-lai').fill('Ngắn.');
@@ -54,6 +56,9 @@ test('học trọn một bài: chuyện, nhiệm vụ làm mẫu, giảng lại,
   for (const box of await page.locator('.ask-box').all()) await box.locator('.option').first().click();
   await expect(page.locator('.quiz-end')).toContainText('/3');
 
+  await page.goto('/#/');
+  await expect(page.locator('.today h1')).toHaveText('Một xe, một người bán');
+  await expect(page.locator('.today-lesson')).toContainText('1/3 nhiệm vụ');
   await page.reload();
   await page.getByRole('link', { name: 'Sổ tay' }).click();
   await expect(page.locator('.notes')).toContainText('Ngắn.');
@@ -62,7 +67,15 @@ test('học trọn một bài: chuyện, nhiệm vụ làm mẫu, giảng lại,
   expect((await download).suggestedFilename()).toBe('so-tay-loafstack.md');
 });
 
-test('chỉnh nút, đánh sập một xe, rồi mở lại đúng cấu hình từ liên kết', async ({ page }) => {
+test('chỉnh nút, đánh sập một xe, rồi mở lại đúng cấu hình từ liên kết', async ({ page, browserName }) => {
+  // WebKit lets nobody read the clipboard back, so catch the text on its way there.
+  if (browserName === 'webkit')
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = (text) => {
+        (window as unknown as { copied: string }).copied = text;
+        return Promise.resolve();
+      };
+    });
   await page.goto('/?debug#/bai/them-xe?so=4');
   await expect(page.locator('.stage canvas')).toBeVisible();
   expect((await params(page)).so).toBe(4);
@@ -74,7 +87,9 @@ test('chỉnh nút, đánh sập một xe, rồi mở lại đúng cấu hình t
 
   await page.getByRole('slider', { name: 'Khách tới' }).fill('5');
   await page.getByRole('button', { name: 'Sao chép liên kết' }).click();
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await page.evaluate(
+    () => (window as unknown as { copied?: string }).copied ?? navigator.clipboard.readText(),
+  );
   expect(link).toContain('so=4');
   const other = await page.context().newPage();
   await other.goto(link.replace('/#', '/?debug#'));
@@ -85,7 +100,7 @@ test('chỉnh nút, đánh sập một xe, rồi mở lại đúng cấu hình t
 test('gọi tên theo tiệm hay theo kỹ thuật', async ({ page }) => {
   await page.goto('/#/bai/tu-giu-nong?tu=1');
   await expect(page.locator('.tag', { hasText: 'Tủ giữ nóng' })).toBeVisible();
-  await page.locator('.segments-small label', { hasText: 'Kỹ thuật' }).click();
+  await page.locator('.bar label', { hasText: 'Kỹ thuật' }).click();
   await expect(page.locator('.tag', { hasText: 'Tủ giữ nóng' })).toHaveCount(0);
   await expect(page.locator('.readouts')).toContainText('p95');
 });
@@ -259,6 +274,69 @@ test('lưu tiến độ ra tệp rồi nạp lại trên máy trống', async ({
   await expect(other.locator('.tally')).toContainText('1 ngày liền');
 });
 
+test('tuỳ chọn: cỡ chữ, giao diện và độ nét được nhớ, đặt trước khi vẽ', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
+  const box = page.getByRole('dialog', { name: 'Tuỳ chọn' });
+  const pick = (group: string, name: string) =>
+    box.getByRole('radiogroup', { name: group }).getByText(name, { exact: true }).click();
+  await pick('Cỡ chữ', 'Rất lớn');
+  await pick('Giao diện', 'Tối');
+  await pick('Cảnh 3D', 'Nhẹ');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveCSS('font-size', '20px');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+});
+
+test('chỉ xem cảnh phố rồi trở lại, kể cả bằng phím F', async ({ page }) => {
+  await page.goto('/#/pho');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Chỉ xem cảnh phố' }).click();
+  await expect(page.locator('.panel')).toBeHidden();
+  await page.locator('main').focus();
+  await page.keyboard.press('f');
+  await expect(page.locator('.panel')).toBeVisible();
+  await page.keyboard.press('f');
+  await expect(page.locator('.panel')).toBeHidden();
+  await page.goto('/#/bai/mot-xe');
+  await expect(page.locator('.panel')).toBeVisible();
+});
+
+test('thực hành: từ trang chung tới từng chỗ và quay lại', async ({ page }) => {
+  for (const [name, title] of [
+    ['Phố của bạn', 'Phố của bạn'],
+    ['Xưởng', 'Xưởng'],
+    ['Ca trực đêm', 'Ca trực đêm'],
+  ] as const) {
+    await page.goto('/#/thuc-hanh');
+    await page.locator('.practice').getByRole('link', { name }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.getByRole('navigation', { name: 'Chính' }).locator('[aria-current]')).toHaveText('Thực hành');
+    await page.locator('.crumb').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thực hành');
+  }
+});
+
+test('nhãn trong cảnh đông không đè nhau', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?debug#/xuong/tram-trieu');
+  await expect(page.locator('.tag').first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  const clashes = await page.locator('.tag').evaluateAll((els) => {
+    const boxes = els.map((e) => [e.textContent, e.getBoundingClientRect()] as const);
+    return boxes.flatMap(([a, p], i) =>
+      boxes
+        .slice(i + 1)
+        .filter(([, q]) => p.left + 1 < q.right && q.left + 1 < p.right && p.top + 1 < q.bottom && q.top + 1 < p.bottom)
+        .map(([b]) => `${a} / ${b}`),
+    );
+  });
+  expect(clashes).toEqual([]);
+});
+
 test('đường dẫn sai có trang báo riêng', async ({ page }) => {
   await page.goto('/#/bai/khong-co');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không có bài này');
@@ -281,6 +359,7 @@ const PAGES = [
   ['bài học', '/#/bai/them-xe?so=4'],
   ['bước gọi tên', '/#/bai/the-nhan-vien', 'Gọi tên'],
   ['bước giảng lại', '/#/bai/tu-giu-nong', 'Giảng lại'],
+  ['thực hành', '/#/thuc-hanh'],
   ['phố', '/#/pho?muc=7&xe=10&kiot=1&tu=1&day=1'],
   ['từ điển', '/#/tu-dien'],
   ['sổ tay', '/#/so-tay'],

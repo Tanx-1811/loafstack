@@ -3,20 +3,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { lessonById, LESSONS, lessonsOf, TRACKS } from '../lessons/index.ts';
 import { GROWTH, LEVELS, street } from '../lessons/street.ts';
 import type { Lesson, Track } from '../lessons/types.ts';
-import { lessonStatus, nextLesson, useProgress } from '../state/progress.ts';
+import { NIGHTS } from '../oncall/nights.ts';
+import { dayNumber, deckOf, metTerms } from '../review/cards.ts';
+import { lessonStatus, nextLesson, streakOf, useProgress, weekOf } from '../state/progress.ts';
 import { Session } from '../state/session.ts';
+import { BRIEFS } from '../workshop/briefs.ts';
 import { useCalm } from './hooks.ts';
 import { PlayStage } from './PlayStage.tsx';
+import { Meter, PracticeCards } from './Practice.tsx';
 
 const STEP_EVERY = 5200;
 
 export function Home() {
+  const started = useProgress((s) => s.days.length > 0 || Object.keys(s.missions).length > 0);
   return (
     <>
-      <Hero />
-      <Menu />
-      <More />
-      <How />
+      {started ? <Today /> : <Hero />}
+      <Courses />
+      <section className="more" aria-labelledby="more-title">
+        <h2 id="more-title">Học xong thì đem ra dùng</h2>
+        <PracticeCards level={3} />
+      </section>
+      {!started && <How />}
       <footer className="footer">
         <p>
           Loafstack chạy hoàn toàn trên máy bạn. Không tài khoản, không theo dõi, tiến độ và ghi chép không gửi đi đâu.
@@ -27,6 +35,79 @@ export function Home() {
         </p>
       </footer>
     </>
+  );
+}
+
+const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+/** For someone who has been here before: where they were, and what is worth doing now. */
+function Today() {
+  const s = useProgress();
+  const lesson = nextLesson(s);
+  const st = lessonStatus(lesson, s);
+  const { due, fresh } = deckOf(s.cards, dayNumber(), metTerms(s));
+  const cards = due.length + fresh.length;
+  const brief = BRIEFS.find((b) => !s.missions.xuong?.includes(b.id));
+  const night = NIGHTS.findIndex((n) => !s.nights[n.id]);
+  const streak = streakOf(s.days);
+  const all = LESSONS.every((l) => lessonStatus(l, s).status === 'done');
+  return (
+    <section className="today">
+      <div className="today-lesson">
+        <p className="quiet">
+          {all ? 'Bạn đã học hết, ôn lại từ đầu' : st.status === 'started' ? 'Đang học dở' : 'Bài tiếp theo'}
+        </p>
+        <h1>{lesson.title}</h1>
+        <p className="lead">{lesson.topic}</p>
+        <div className="today-meters">
+          <Meter
+            have={st.missions}
+            all={lesson.missions.length}
+            label={`${st.missions}/${lesson.missions.length} nhiệm vụ`}
+          />
+          <Meter have={st.right} all={lesson.quiz.length} label={`${st.right}/${lesson.quiz.length} câu hỏi`} />
+        </div>
+        <a className="button button-main" href={`#/bai/${lesson.id}`}>
+          {st.status === 'started' ? 'Học tiếp' : 'Vào bài'} <ArrowRight size={18} aria-hidden />
+        </a>
+      </div>
+      <div className="today-side">
+        <h2>Hôm nay</h2>
+        <ul className="todo">
+          <li>
+            <a href="#/on-tap">
+              <b>Thẻ nhớ</b>
+              <span>{cards ? `${cards} thẻ đang chờ` : 'hết thẻ rồi'}</span>
+            </a>
+          </li>
+          <li>
+            <a href={brief ? `#/xuong/${brief.id}` : '#/xuong'}>
+              <b>Xưởng</b>
+              <span>{brief ? brief.title : 'đã giải hết đề'}</span>
+            </a>
+          </li>
+          <li>
+            <a href={night >= 0 ? `#/ca-truc/${NIGHTS[night]!.id}` : '#/ca-truc'}>
+              <b>Ca trực</b>
+              <span>{night >= 0 ? `Đêm ${night + 1}` : 'đã trực hết'}</span>
+            </a>
+          </li>
+        </ul>
+        <div className="week">
+          <ol aria-label="Bảy ngày gần nhất">
+            {weekOf(s.days).map((d) => (
+              <li key={d.day} className={d.done ? 'is-done' : ''}>
+                <span>{WEEKDAY[(d.day + 4) % 7]}</span>
+                {d.done ? <Check size={15} strokeWidth={3} aria-label="có học" /> : <i aria-label="chưa học" />}
+              </li>
+            ))}
+          </ol>
+          <p>
+            {streak > 1 ? `${streak} ngày liền` : streak === 1 ? 'Ngày đầu của chuỗi mới' : 'Học một chút để nối chuỗi'}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -108,106 +189,63 @@ function Hero() {
   );
 }
 
-function Menu() {
+function Courses() {
   const [system, ...others] = TRACKS as [Track, ...Track[]];
   return (
-    <section className="menu" aria-labelledby="menu-title">
-      <div className="menu-inner">
-        <h2 id="menu-title">Thực đơn hôm nay: {LESSONS.length} món</h2>
-        <div className="menu-cols">
-          <Board track={system} />
-          <div>
-            {others.map((t) => (
-              <Board key={t.id} track={t} />
-            ))}
-          </div>
+    <section className="courses" aria-labelledby="courses-title">
+      <h2 id="courses-title">{LESSONS.length} bài học</h2>
+      <div className="courses-cols">
+        <Course track={system} />
+        <div>
+          {others.map((t) => (
+            <Course key={t.id} track={t} />
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-function Board({ track }: { track: Track }) {
+function Course({ track }: { track: Track }) {
   const lessons = useMemo(() => lessonsOf(track.id), [track.id]);
+  const missions = useProgress((s) => s.missions);
+  const answers = useProgress((s) => s.answers);
+  const notes = useProgress((s) => s.notes);
+  const done = lessons.filter((l) => lessonStatus(l, { missions, answers, notes }).status === 'done').length;
   return (
-    <div className="board">
+    <div className="course">
       <h3>{track.title}</h3>
       <p>{track.blurb}</p>
-      <ul>
-        {lessons.map((l) => (
-          <Dish key={l.id} lesson={l} />
+      <Meter have={done} all={lessons.length} label={`${done}/${lessons.length} bài`} />
+      <ol>
+        {lessons.map((l, i) => (
+          <Row key={l.id} lesson={l} no={i + 1} status={lessonStatus(l, { missions, answers, notes })} />
         ))}
-      </ul>
+      </ol>
     </div>
   );
 }
 
-function Dish({ lesson }: { lesson: Lesson }) {
-  const missions = useProgress((s) => s.missions);
-  const answers = useProgress((s) => s.answers);
-  const notes = useProgress((s) => s.notes);
-  const st = lessonStatus(lesson, { missions, answers, notes });
+function Row({ lesson, no, status: st }: { lesson: Lesson; no: number; status: ReturnType<typeof lessonStatus> }) {
   return (
     <li>
-      <a href={`#/bai/${lesson.id}`} className="dish">
-        <span className="dish-name">{lesson.title}</span>
-        <span className="dish-dots" aria-hidden />
-        <span className="dish-side">
-          {st.status === 'done' ? (
-            <>
-              <Check size={16} aria-hidden /> xong
-            </>
-          ) : st.status === 'started' ? (
-            `${st.missions}/${lesson.missions.length} nhiệm vụ`
-          ) : lesson.scale ? (
-            `${lesson.scale} khách`
-          ) : (
-            `${lesson.minutes} phút`
-          )}
+      <a href={`#/bai/${lesson.id}`} className={`course-row is-${st.status}`}>
+        <span className="course-no">
+          {st.status === 'done' ? <Check size={17} strokeWidth={3} aria-label="đã xong" /> : no}
         </span>
-        <span className="dish-topic">{lesson.topic}</span>
+        <span className="course-name">
+          <b>{lesson.title}</b>
+          <span>{lesson.topic}</span>
+        </span>
+        <span className="course-side">
+          {st.status === 'started'
+            ? `${st.missions}/${lesson.missions.length} nhiệm vụ`
+            : lesson.scale
+              ? `${lesson.scale} khách`
+              : `${lesson.minutes} phút`}
+        </span>
       </a>
     </li>
-  );
-}
-
-const MORE = [
-  {
-    to: '#/xuong',
-    img: 'cards/xuong.webp',
-    title: 'Xưởng',
-    text: 'Tự đặt từng món, tự nối đường. Thử tải tới khi gãy, phá từng chỗ, giải bảy đề có chấm điểm.',
-  },
-  {
-    to: '#/ca-truc',
-    img: 'cards/ca-truc.webp',
-    title: 'Ca trực đêm',
-    text: 'Chín đêm sự cố. Bạn chỉ nghe khách kêu gì, còn nguyên nhân phải tự tìm.',
-  },
-  {
-    to: '#/on-tap',
-    img: 'cards/on-tap.webp',
-    title: 'Ôn tập',
-    text: 'Thẻ nhớ tự hẹn ngày quay lại, bài thi trộn câu hỏi, và năm đề phỏng vấn có bấm giờ.',
-  },
-];
-
-function More() {
-  return (
-    <section className="more" aria-labelledby="more-title">
-      <h2 id="more-title">Học xong thì đem ra dùng</h2>
-      <ul>
-        {MORE.map((m) => (
-          <li key={m.to}>
-            <img src={m.img} alt="" width={640} height={400} loading="lazy" />
-            <h3>
-              <a href={m.to}>{m.title}</a>
-            </h3>
-            <p>{m.text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

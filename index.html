@@ -19,10 +19,13 @@
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <script>
       (function () {
-        var t = 'auto';
+        var s = {};
         try {
-          t = JSON.parse(localStorage.getItem('loafstack:v1')).state.theme || 'auto';
+          s = JSON.parse(localStorage.getItem('loafstack:v1')).state;
         } catch (e) {}
+        var t = s.theme || 'auto';
+        var size = { large: '112.5%', huge: '125%' }[s.text];
+        if (size) document.documentElement.style.fontSize = size;
         var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       })();

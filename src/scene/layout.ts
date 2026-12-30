@@ -110,3 +110,41 @@ export function boundsOf(s: Sim): Bounds {
   for (const src of s.world.sources) grow(src.x, src.z, 1.3, 1.4);
   return b;
 }
+
+/** A sign on screen, in pixels; `bottom` grows downwards. */
+export interface Label {
+  left: number;
+  bottom: number;
+  w: number;
+  h: number;
+}
+
+const GAP = 3;
+const MAX_LIFT = 72;
+
+/** How far to raise each sign so that it clears those in front of it. The nearest keep their place. */
+export function liftLabels(list: readonly Label[]): number[] {
+  const lifts = list.map(() => 0);
+  const order = list.map((_, i) => i).sort((a, b) => list[b]!.bottom - list[a]!.bottom);
+  const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+  for (const i of order) {
+    const l = list[i]!;
+    const right = l.left + l.w;
+    let bottom = l.bottom;
+    // Clearing one sign can run into the next, so look again after each move.
+    for (let again = true; again && l.bottom - bottom <= MAX_LIFT;) {
+      again = false;
+      for (const p of placed) {
+        if (l.left >= p.right + GAP || right + GAP <= p.left || bottom - l.h >= p.bottom + GAP || bottom + GAP <= p.top)
+          continue;
+        bottom = p.top - GAP;
+        again = true;
+      }
+    }
+    // With nowhere to go nearby, better to overlap than to float away from its building.
+    const lift = l.bottom - bottom <= MAX_LIFT ? l.bottom - bottom : 0;
+    lifts[i] = lift;
+    placed.push({ left: l.left, right, top: l.bottom - lift - l.h, bottom: l.bottom - lift });
+  }
+  return lifts;
+}

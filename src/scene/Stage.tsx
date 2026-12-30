@@ -1,13 +1,14 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createRng } from '../sim/rng.ts';
 import type { NodeDef } from '../sim/types.ts';
+import type { Quality } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
 import { useSession } from '../ui/hooks.ts';
 import { Crowd } from './Crowd.tsx';
-import { boundsOf, type Bounds } from './layout.ts';
+import { boundsOf, liftLabels, type Bounds, type Label } from './layout.ts';
 import { lamp, modelOf, motorbike, sourceModel, tree, tubeHouse } from './models.ts';
 import { DAY, NIGHT, type ScenePalette } from './palette.ts';
 import type { Baked } from './parts.ts';
@@ -27,6 +28,7 @@ interface StageProps {
   /** Drawing stops while the stage is off screen. */
   active?: boolean;
   calm?: boolean;
+  quality?: Quality;
   insets?: Insets;
   selected?: string | null;
   onSelect?: (id: string | null) => void;
@@ -45,7 +47,9 @@ interface Grip {
   drop: () => void;
 }
 
-const VIEW = new THREE.Vector3(-0.3, 0.8, 1).normalize();
+const WIDE_VIEW = new THREE.Vector3(-0.3, 0.8, 1).normalize();
+/** Along the street instead of across it, for windows taller than they are wide. */
+const TALL_VIEW = new THREE.Vector3(-1, 0.95, 0.42).normalize();
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const solidMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -56,13 +60,27 @@ const lampPool = new THREE.MeshBasicMaterial({ color: '#ffd36b', transparent: tr
 const PUFFS = 6;
 const brokenGlow = new THREE.MeshBasicMaterial({ color: '#3a4152' });
 
+/** From sharpest to lightest. */
+const LEVELS = [
+  { dpr: 2, shadow: 2048 },
+  { dpr: 1.5, shadow: 2048 },
+  { dpr: 1, shadow: 1024 },
+  { dpr: 1, shadow: 0 },
+];
+/** Seconds per frame above which drawing counts as struggling. */
+const SLOW = 1 / 40;
+/** What this computer turned out to manage; the next street starts from there. */
+let managed = 0;
+
 export function Stage(props: StageProps) {
   const p = props.dark ? NIGHT : DAY;
+  const [level, setLevel] = useState(managed);
+  const { dpr, shadow } = LEVELS[props.quality === 'sharp' ? 0 : props.quality === 'light' ? 2 : level]!;
   return (
     <Canvas
       flat
       shadows={{ type: THREE.PCFShadowMap }}
-      dpr={[1, 2]}
+      dpr={Math.min(window.devicePixelRatio || 1, dpr)}
       frameloop={props.active === false ? 'never' : 'always'}
       camera={{ fov: 26, near: 1, far: 200, position: [-14, 26, 32] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
@@ -73,20 +91,48 @@ export function Stage(props: StageProps) {
       <color attach="background" args={[p.sky]} />
       <fog attach="fog" args={[p.sky, 62, 120]} />
       <hemisphereLight args={[p.night ? '#ccd9ff' : '#ffffff', p.ground, p.fill]} />
-      <Sun palette={p} />
+      <Sun key={shadow} palette={p} shadow={shadow} />
       <World {...props} palette={p} />
+      {(props.quality ?? 'auto') === 'auto' && (
+        <Pace
+          onSlow={() => {
+            managed = Math.min(LEVELS.length - 1, level + 1);
+            setLevel(managed);
+          }}
+        />
+      )}
     </Canvas>
   );
 }
 
-function Sun({ palette }: { palette: ScenePalette }) {
+/** Watches how long frames take and asks for less when the computer cannot keep up. */
+function Pace({ onSlow }: { onSlow: () => void }) {
+  const seen = useRef({ frames: 0, seconds: 0, since: 0 });
+  useFrame((_, dt) => {
+    const s = seen.current;
+    s.since += dt;
+    // Building the scene is always slow, and a long gap means the window was hidden.
+    if (s.since < 2 || dt > 0.4) return;
+    s.frames++;
+    s.seconds += dt;
+    if (s.seconds < 1.5) return;
+    if (s.seconds / s.frames > SLOW) {
+      onSlow();
+      s.since = 0;
+    }
+    s.frames = s.seconds = 0;
+  });
+  return null;
+}
+
+function Sun({ palette, shadow }: { palette: ScenePalette; shadow: number }) {
   return (
     <directionalLight
       position={[-13, 24, 11]}
       intensity={palette.sun}
       color={palette.night ? '#d3dfff' : '#fff6e6'}
-      castShadow
-      shadow-mapSize={[2048, 2048]}
+      castShadow={shadow > 0}
+      shadow-mapSize={[shadow || 512, shadow || 512]}
       shadow-bias={-0.0006}
       shadow-normalBias={0.03}
       shadow-camera-left={-24}
@@ -507,7 +553,7 @@ function Rig({
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
   const controls = useRef<OrbitControls | null>(null);
-  const goal = useRef({ target: new THREE.Vector3(), distance: 40 });
+  const goal = useRef({ target: new THREE.Vector3(), distance: 40, view: WIDE_VIEW });
   const mine = useRef(false);
   const settled = useRef(false);
 
@@ -553,8 +599,9 @@ function Rig({
       w: Math.max(120, size.width - insets.left - insets.right),
       h: Math.max(120, size.height - insets.top - insets.bottom),
     };
-    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), VIEW).normalize();
-    const up = new THREE.Vector3().crossVectors(VIEW, right).normalize();
+    const view = usable.w < usable.h * 0.8 ? TALL_VIEW : WIDE_VIEW;
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), view).normalize();
+    const up = new THREE.Vector3().crossVectors(view, right).normalize();
     const tanV = Math.tan((camera.fov * Math.PI) / 360);
     const tanH = (tanV * size.width) / size.height;
     // Share of the half view that is not covered by panels.
@@ -569,7 +616,7 @@ function Rig({
       distance = 12;
       for (const c of corners) {
         v.subVectors(c, target);
-        const depth = v.dot(VIEW);
+        const depth = v.dot(view);
         distance = Math.max(distance, Math.abs(v.dot(right)) / limH + depth, Math.abs(v.dot(up)) / limV + depth);
       }
       // Recentre on what is actually visible.
@@ -579,7 +626,7 @@ function Rig({
       let t = -Infinity;
       for (const c of corners) {
         v.subVectors(c, target);
-        const d = distance - v.dot(VIEW);
+        const d = distance - v.dot(view);
         l = Math.min(l, v.dot(right) / d);
         r = Math.max(r, v.dot(right) / d);
         b = Math.min(b, v.dot(up) / d);
@@ -590,7 +637,7 @@ function Rig({
     // Shift so the street sits in the middle of the uncovered area.
     target.addScaledVector(right, ((insets.right - insets.left) / size.width) * tanH * distance);
     target.addScaledVector(up, ((insets.top - insets.bottom) / size.height) * tanV * distance);
-    goal.current = { target, distance };
+    goal.current = { target, distance, view };
   }, [bounds, size, insets.top, insets.right, insets.bottom, insets.left, camera]);
 
   useFrame((_, dt) => {
@@ -600,7 +647,8 @@ function Rig({
       const k = settled.current && !calm ? 1 - Math.exp(-dt * 4.5) : 1;
       settled.current = true;
       c.target.lerp(goal.current.target, k);
-      const want = new THREE.Vector3().copy(VIEW).multiplyScalar(goal.current.distance).add(goal.current.target);
+      const { target, distance, view } = goal.current;
+      const want = new THREE.Vector3().copy(view).multiplyScalar(distance).add(target);
       camera.position.lerp(want, k);
     }
     c.update();
@@ -611,22 +659,39 @@ function Rig({
 /** Moves the HTML name tags along with the buildings. */
 function LabelPins({ session, labels }: { session: Session; labels: RefObject<Map<string, HTMLElement>> }) {
   const v = useMemo(() => new THREE.Vector3(), []);
+  const known = useRef(new Map<HTMLElement, { w: number; h: number; lift: number }>());
+  const frame = useRef(0);
   useFrame(({ camera, size }) => {
-    const pin = (id: string, x: number, y: number, z: number, shift = 50) => {
+    // Asking the page for sizes is slow, and they rarely change.
+    const measure = frame.current++ % 30 === 0;
+    const list: (Label & { el: HTMLElement; behind: boolean; depth: number })[] = [];
+    const pin = (id: string, x: number, y: number, z: number, shift = 0.5) => {
       const el = labels.current?.get(id);
       if (!el) return;
+      let k = known.current.get(el);
+      if (!k || measure) {
+        k = { w: el.offsetWidth, h: el.offsetHeight, lift: k?.lift ?? 0 };
+        known.current.set(el, k);
+      }
       v.set(x, y, z).project(camera);
       const px = (v.x * 0.5 + 0.5) * size.width;
       const py = (-v.y * 0.5 + 0.5) * size.height;
-      el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-${shift}%, -100%)`;
-      el.style.zIndex = String(Math.round((1 - v.z) * 100000));
-      el.style.visibility = v.z < 1 ? 'visible' : 'hidden';
+      list.push({ el, left: px - k.w * shift, bottom: py, w: k.w, h: k.h, behind: v.z >= 1, depth: v.z });
     };
     // Signs of where people come from lean left, clear of the first shop.
-    const leftward = size.width > 700 ? 82 : 50;
+    const leftward = size.width > 700 ? 0.82 : 0.5;
     for (const n of session.sim.world.nodes) pin(n.id, n.x, modelOf(n).height + 0.3, n.z);
     for (const src of session.sim.world.sources)
       pin(src.id, src.x, sourceModel(src.model).height + 0.25, src.z, leftward);
+    const lifts = liftLabels(list);
+    list.forEach((l, i) => {
+      const k = known.current.get(l.el)!;
+      // Glides instead of jumping when two signs start or stop meeting.
+      k.lift += (lifts[i]! - k.lift) * 0.2;
+      l.el.style.transform = `translate(${l.left.toFixed(1)}px, ${(l.bottom - l.h - k.lift).toFixed(1)}px)`;
+      l.el.style.zIndex = String(Math.round((1 - l.depth) * 100000));
+      l.el.style.visibility = l.behind ? 'hidden' : 'visible';
+    });
   });
   return null;
 }
