@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useProgress } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
 
@@ -54,4 +54,16 @@ export function webglWorks(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Width of an element, kept up to date. */
+export function useWidth(ref: RefObject<HTMLElement | null>, fallback: number): number {
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    if (!ref.current) return;
+    const watch = new ResizeObserver(([entry]) => setWidth(Math.round(entry!.contentRect.width)));
+    watch.observe(ref.current);
+    return () => watch.disconnect();
+  }, [ref]);
+  return width;
 }

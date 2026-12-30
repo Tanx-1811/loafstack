@@ -30,10 +30,19 @@ interface StageProps {
   insets?: Insets;
   selected?: string | null;
   onSelect?: (id: string | null) => void;
+  /** Lets buildings be dragged around; called with ground coordinates. */
+  onMove?: (id: string, x: number, z: number, done: boolean) => void;
   labels?: RefObject<Map<string, HTMLElement>>;
   /** Raise this number to bring the camera back to its starting point. */
   recentre?: number;
   onReady?: () => void;
+}
+
+/** What a dragged building needs from the camera: hold still, then carry on. */
+interface Grip {
+  held: boolean;
+  hold: () => void;
+  drop: () => void;
 }
 
 const VIEW = new THREE.Vector3(-0.3, 0.8, 1).normalize();
@@ -97,15 +106,22 @@ function World({
   insets = NO_INSETS,
   selected,
   onSelect,
+  onMove,
   labels,
   recentre,
 }: StageProps & { palette: ScenePalette }) {
   useSession(session);
+  const grip = useRef<Grip>({ held: false, hold: () => {}, drop: () => {} });
+  const startDrag = useDrag(grip, onMove);
   const revision = session.sim.revision;
   const sim = session.sim;
   // The simulation mutates in place; its revision says when the map changed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const bounds = useMemo(() => boundsOf(sim), [sim, revision]);
+  const latest = useMemo(() => boundsOf(sim), [sim, revision]);
+  // The surroundings and the camera wait until a dragged building is put down.
+  const calmBounds = useRef(latest);
+  if (!grip.current.held) calmBounds.current = latest;
+  const bounds = calmBounds.current;
 
   useFrame((_, dt) => session.frame(dt), -1);
 
@@ -115,7 +131,16 @@ function World({
       <Paths session={session} palette={palette} />
       <Neighbourhood bounds={bounds} night={palette.night} />
       {sim.world.sources.map((src) => (
-        <Building key={src.id} model={sourceModel(src.model)} x={src.x} z={src.z} calm={calm} />
+        <Building
+          key={src.id}
+          model={sourceModel(src.model)}
+          x={src.x}
+          z={src.z}
+          calm={calm}
+          selected={selected === src.id}
+          onSelect={onMove && onSelect && (() => onSelect(selected === src.id ? null : src.id))}
+          onGrab={onMove && ((ev) => startDrag(src.id, ev))}
+        />
       ))}
       {sim.world.nodes.map((n) => (
         <Station
@@ -125,6 +150,7 @@ function World({
           ringing={n.model === 'bell' ? () => Boolean(session.sim.mem.ringing) : undefined}
           selected={selected === n.id}
           onSelect={onSelect}
+          onGrab={onMove && ((ev) => startDrag(n.id, ev))}
           calm={calm}
         />
       ))}
@@ -134,7 +160,7 @@ function World({
           <Fire key={n.id} x={n.x} z={n.z} on={() => Boolean(session.sim.mem.fire)} calm={calm} />
         ))}
       <Crowd session={session} calm={calm} />
-      <Rig bounds={bounds} insets={insets} interactive={interactive} recentre={recentre ?? 0} calm={calm} />
+      <Rig bounds={bounds} insets={insets} interactive={interactive} recentre={recentre ?? 0} calm={calm} grip={grip} />
       {labels && <LabelPins session={session} labels={labels} />}
     </>
   );
@@ -225,11 +251,99 @@ function usePop(calm: boolean) {
   return ref;
 }
 
-function Building({ model, x, z, calm }: { model: Baked; x: number; z: number; calm: boolean }) {
+/** Follows the pointer over the ground, wherever it goes, until it is released. */
+function useDrag(grip: RefObject<Grip>, onMove: StageProps['onMove']) {
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const move = useRef(onMove);
+  useEffect(() => {
+    move.current = onMove;
+  });
+  return (id: string, ev: ThreeEvent<PointerEvent>) => {
+    if (ev.button !== 0) return;
+    ev.stopPropagation();
+    grip.current.hold();
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const ray = new THREE.Raycaster();
+    const at = (e: PointerEvent): THREE.Vector3 | null => {
+      const box = gl.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - box.left) / box.width) * 2 - 1,
+        -((e.clientY - box.top) / box.height) * 2 + 1,
+      );
+      ray.setFromCamera(ndc, camera);
+      return ray.ray.intersectPlane(ground, new THREE.Vector3());
+    };
+    const start = { x: ev.nativeEvent.clientX, y: ev.nativeEvent.clientY, ground: at(ev.nativeEvent) };
+    const origin = ev.eventObject.position.clone();
+    let moved = false;
+    const place = (e: PointerEvent, done: boolean) => {
+      if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+      moved = true;
+      const now = at(e);
+      if (now && start.ground)
+        move.current?.(id, origin.x + now.x - start.ground.x, origin.z + now.z - start.ground.z, done);
+    };
+    const onPointerMove = (e: PointerEvent) => place(e, false);
+    const finish = (e: PointerEvent) => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      grip.current.drop();
+      place(e, true);
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  };
+}
+
+const pointer = (on: boolean) => () => void (document.body.style.cursor = on ? 'pointer' : '');
+
+function Halo() {
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
+      <ringGeometry args={[1.55, 1.72, 48]} />
+      <meshBasicMaterial color="#2457e6" />
+    </mesh>
+  );
+}
+
+function Building({
+  model,
+  x,
+  z,
+  calm,
+  selected = false,
+  onSelect,
+  onGrab,
+}: {
+  model: Baked;
+  x: number;
+  z: number;
+  calm: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
+  onGrab?: (ev: ThreeEvent<PointerEvent>) => void;
+}) {
   const ref = usePop(calm);
   return (
-    <group ref={ref} position={[x, 0, z]}>
+    <group
+      ref={ref}
+      position={[x, 0, z]}
+      onPointerDown={onGrab}
+      onClick={
+        onSelect &&
+        ((ev: ThreeEvent<MouseEvent>) => {
+          ev.stopPropagation();
+          if (ev.delta < 6) onSelect();
+        })
+      }
+      onPointerOver={onSelect && pointer(true)}
+      onPointerOut={onSelect && pointer(false)}
+    >
       <Shape model={model} solid={solidMaterial} glow={glowMaterial} />
+      {selected && <Halo />}
     </group>
   );
 }
@@ -240,6 +354,7 @@ function Station({
   ringing,
   selected,
   onSelect,
+  onGrab,
   calm,
 }: {
   node: NodeDef;
@@ -247,6 +362,7 @@ function Station({
   ringing?: () => boolean;
   selected: boolean;
   onSelect?: (id: string | null) => void;
+  onGrab?: (ev: ThreeEvent<PointerEvent>) => void;
   calm: boolean;
 }) {
   const ref = usePop(calm);
@@ -261,25 +377,21 @@ function Station({
     <group
       ref={ref}
       position={[node.x, 0, node.z]}
+      onPointerDown={onGrab}
       onClick={
         onSelect &&
         ((ev: ThreeEvent<MouseEvent>) => {
           ev.stopPropagation();
-          onSelect(selected ? null : node.id);
+          if (ev.delta < 6) onSelect(selected ? null : node.id);
         })
       }
-      onPointerOver={onSelect && (() => void (document.body.style.cursor = 'pointer'))}
-      onPointerOut={onSelect && (() => void (document.body.style.cursor = ''))}
+      onPointerOver={onSelect && pointer(true)}
+      onPointerOut={onSelect && pointer(false)}
     >
       <group ref={sway} rotation-x={down ? 0.1 : 0} position-y={down ? -0.06 : 0}>
         <Shape model={model} solid={solid} glow={down ? brokenGlow : glowMaterial} />
       </group>
-      {selected && (
-        <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
-          <ringGeometry args={[1.55, 1.72, 48]} />
-          <meshBasicMaterial color="#2457e6" />
-        </mesh>
-      )}
+      {selected && <Halo />}
     </group>
   );
 }
@@ -382,12 +494,14 @@ function Rig({
   interactive,
   recentre,
   calm,
+  grip,
 }: {
   bounds: Bounds;
   insets: Insets;
   interactive: boolean;
   recentre: number;
   calm: boolean;
+  grip: RefObject<Grip>;
 }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
@@ -405,8 +519,20 @@ function Rig({
     c.maxDistance = 90;
     c.maxPolarAngle = 1.32;
     c.enabled = interactive;
+    let before = false;
     const grab = () => {
+      before = mine.current;
       mine.current = true;
+    };
+    grip.current.hold = () => {
+      grip.current.held = true;
+      // Picking up a building is not the same as taking over the camera.
+      mine.current = before;
+      c.enabled = false;
+    };
+    grip.current.drop = () => {
+      grip.current.held = false;
+      c.enabled = interactive;
     };
     c.addEventListener('start', grab);
     controls.current = c;
@@ -415,7 +541,7 @@ function Rig({
       c.dispose();
       controls.current = null;
     };
-  }, [camera, gl, interactive]);
+  }, [camera, gl, interactive, grip]);
 
   useEffect(() => {
     mine.current = false;
@@ -469,7 +595,7 @@ function Rig({
 
   useFrame((_, dt) => {
     const c = controls.current;
-    if (!c) return;
+    if (!c || grip.current.held) return;
     if (!mine.current) {
       const k = settled.current && !calm ? 1 - Math.exp(-dt * 4.5) : 1;
       settled.current = true;

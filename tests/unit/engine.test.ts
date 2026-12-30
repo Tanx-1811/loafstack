@@ -96,3 +96,50 @@ describe('engine', () => {
     expect(s.entities.size).toBe(0);
   });
 });
+
+describe('hành trình và nhật ký', () => {
+  const world: WorldFactory = () => ({
+    sources: [{ id: 'src', x: -6, z: 0, shop: '', tech: '', rate: 1, spawn: () => ({ to: 'a' }) }],
+    nodes: [
+      {
+        id: 'a',
+        model: 'cart',
+        x: 0,
+        z: 0,
+        shop: 'Xe',
+        tech: '',
+        about: '',
+        slots: 4,
+        service: 0.2,
+        run: () => ({ t: 'call', to: 'b' }),
+      },
+      { id: 'b', model: 'warehouse', x: 6, z: 0, shop: 'Kho', tech: '', about: '', slots: 4, service: 0.5 },
+    ],
+    links: [],
+  });
+
+  it('các chặng của một khách nối liền nhau và cộng lại đúng thời gian chờ', () => {
+    const s = new Sim(world, {}, 4);
+    s.advance(30);
+    expect(s.traces.length).toBeGreaterThan(15);
+    for (const t of s.traces) {
+      const own = t.spans.filter((x) => x.depth === 0);
+      expect(own.reduce((sum, x) => sum + x.t1 - x.t0, 0)).toBeCloseTo(t.t1 - t.t0, 5);
+      for (let i = 1; i < own.length; i++) expect(own[i]!.t0).toBeCloseTo(own[i - 1]!.t1, 5);
+      expect(t.spans.every((x) => Number.isFinite(x.t1))).toBe(true);
+      expect(t.spans.some((x) => x.depth === 1 && x.node === 'b' && x.kind === 'serve')).toBe(true);
+    }
+  });
+
+  it('ghi lại lúc sập, lúc sống lại, và lỗi đầu tiên thay vì mọi lỗi', () => {
+    const s = new Sim(world, {}, 4);
+    s.advance(5);
+    s.kill('b');
+    s.advance(8);
+    s.revive('b');
+    const text = s.events.map((e) => e.text);
+    expect(text[0]).toBe('Kho sập');
+    expect(text.at(-1)).toBe('Kho chạy lại');
+    expect(text.filter((x) => x.includes('502'))).toHaveLength(1);
+  });
+});

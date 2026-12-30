@@ -15,11 +15,11 @@ export function Home() {
     <>
       <Hero />
       <Menu />
+      <More />
       <How />
       <footer className="footer">
         <p>
-          Loafstack chạy hoàn toàn trong trình duyệt. Không tài khoản, không theo dõi, tiến độ và ghi chép chỉ lưu trên
-          máy bạn.
+          Loafstack chạy hoàn toàn trên máy bạn. Không tài khoản, không theo dõi, tiến độ và ghi chép không gửi đi đâu.
         </p>
         <p>
           Các con số trong mô phỏng được thu nhỏ để dễ nhìn. Chúng cho thấy quy luật, không thay cho việc đo trên hệ
@@ -168,6 +168,46 @@ function Dish({ lesson }: { lesson: Lesson }) {
         <span className="dish-topic">{lesson.topic}</span>
       </a>
     </li>
+  );
+}
+
+const MORE = [
+  {
+    to: '#/xuong',
+    img: 'cards/xuong.webp',
+    title: 'Xưởng',
+    text: 'Tự đặt từng món, tự nối đường. Thử tải tới khi gãy, phá từng chỗ, giải bảy đề có chấm điểm.',
+  },
+  {
+    to: '#/ca-truc',
+    img: 'cards/ca-truc.webp',
+    title: 'Ca trực đêm',
+    text: 'Chín đêm sự cố. Bạn chỉ nghe khách kêu gì, còn nguyên nhân phải tự tìm.',
+  },
+  {
+    to: '#/on-tap',
+    img: 'cards/on-tap.webp',
+    title: 'Ôn tập',
+    text: 'Thẻ nhớ tự hẹn ngày quay lại, bài thi trộn câu hỏi, và năm đề phỏng vấn có bấm giờ.',
+  },
+];
+
+function More() {
+  return (
+    <section className="more" aria-labelledby="more-title">
+      <h2 id="more-title">Học xong thì đem ra dùng</h2>
+      <ul>
+        {MORE.map((m) => (
+          <li key={m.to}>
+            <img src={m.img} alt="" width={640} height={400} loading="lazy" />
+            <h3>
+              <a href={m.to}>{m.title}</a>
+            </h3>
+            <p>{m.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

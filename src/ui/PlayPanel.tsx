@@ -1,6 +1,7 @@
 import { Link2, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import type { Session } from '../state/session.ts';
+import { copyText, shareUrl } from './clipboard.ts';
 import { Controls, queryFromParams } from './Controls.tsx';
 import { useSession } from './hooks.ts';
 
@@ -10,14 +11,11 @@ export function PlayPanel({ session, path }: { session: Session; path: string })
   const [copied, setCopied] = useState(false);
   const { scene, sim } = session;
   const copy = async () => {
-    const url = `${window.location.origin}${window.location.pathname}#/${path}${queryFromParams(scene.params, sim.p)}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    const route = `${path}${queryFromParams(scene.params, sim.p)}`;
+    if (await copyText(shareUrl(route))) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.location.hash = url.slice(url.indexOf('#'));
-    }
+    } else window.location.hash = `#/${route}`;
   };
   return (
     <>

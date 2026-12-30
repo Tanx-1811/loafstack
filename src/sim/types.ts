@@ -63,6 +63,37 @@ export interface Entity {
   t0: number;
   t1: number;
   outcome?: 'ok' | 'fail' | 'block';
+  /** Where this visitor's time went. Parcels write into the trace of whoever sent them. */
+  trace: Span[];
+  depth: number;
+  open: number;
+}
+
+/** One stretch of a journey: walking to, queueing at, being served at, or waiting on somebody else. */
+export interface Span {
+  node: string;
+  kind: 'walk' | 'queue' | 'serve' | 'wait';
+  t0: number;
+  /** Infinity while it is still going on. */
+  t1: number;
+  depth: number;
+}
+
+export interface Trace {
+  id: number;
+  kind: string;
+  evil: boolean;
+  t0: number;
+  t1: number;
+  outcome: 'ok' | 'fail' | 'block';
+  code: string;
+  spans: Span[];
+}
+
+export interface SimEvent {
+  t: number;
+  tone: 'info' | 'good' | 'bad';
+  text: string;
 }
 
 export type ModelKind =
@@ -139,6 +170,8 @@ export interface World {
   /** Paths painted on the ground. */
   links: [string, string][];
   tick?: (s: Sim, dt: number) => void;
+  /** Fixed seconds per trip. Without it the time follows the distance drawn on the map. */
+  hop?: { walk: number; parcel: number };
 }
 
 /** Lesson scratch space that survives parameter changes but not a reset. */

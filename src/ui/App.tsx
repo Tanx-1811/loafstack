@@ -1,4 +1,4 @@
-import { BookOpen, Menu, Moon, Sun, X } from 'lucide-react';
+import { BookOpen, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { lessonById } from '../lessons/index.ts';
 import { useProgress } from '../state/progress.ts';
@@ -7,12 +7,19 @@ import { Home } from './Home.tsx';
 import { useDark, useRoute } from './hooks.ts';
 import { LessonPage } from './LessonPage.tsx';
 import { Mark } from './Logo.tsx';
+import { NightPage } from './NightPage.tsx';
 import { Notebook } from './Notebook.tsx';
+import { Palette, Shortcuts } from './Palette.tsx';
+import { ReviewPage } from './ReviewPage.tsx';
 import { StreetPage } from './StreetPage.tsx';
+import { WorkshopPage } from './WorkshopPage.tsx';
 
 const LINKS = [
   { to: '#/', page: '', label: 'Bài học' },
   { to: '#/pho', page: 'pho', label: 'Phố của bạn' },
+  { to: '#/xuong', page: 'xuong', label: 'Xưởng' },
+  { to: '#/ca-truc', page: 'ca-truc', label: 'Ca trực' },
+  { to: '#/on-tap', page: 'on-tap', label: 'Ôn tập' },
   { to: '#/tu-dien', page: 'tu-dien', label: 'Từ điển' },
   { to: '#/so-tay', page: 'so-tay', label: 'Sổ tay' },
 ];
@@ -29,17 +36,24 @@ export function App() {
 
   const title = lesson
     ? `${lesson.title} (${lesson.topic})`
-    : page === 'pho'
-      ? 'Phố của bạn'
-      : page === 'tu-dien'
-        ? 'Từ điển'
-        : page === 'so-tay'
-          ? 'Sổ tay'
-          : 'Học System Design qua một xe bánh mì 3D';
+    : (LINKS.find((l) => l.page && l.page === page)?.label ?? 'Học System Design qua một xe bánh mì 3D');
   useEffect(() => {
     document.title = `${title} | Loafstack`;
     window.scrollTo(0, 0);
   }, [title]);
+
+  const [dialog, setDialog] = useState<'find' | 'keys' | null>(null);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest('input, textarea, select, dialog');
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setDialog('find');
+      } else if (e.key === '?' && !typing) setDialog('keys');
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
 
   return (
     <>
@@ -53,12 +67,20 @@ export function App() {
       >
         Tới nội dung chính
       </a>
-      <Header page={page === 'bai' ? '' : page} />
+      <Header page={page === 'bai' ? '' : page} onFind={() => setDialog('find')} />
+      <Palette open={dialog === 'find'} onClose={() => setDialog(null)} />
+      <Shortcuts open={dialog === 'keys'} onClose={() => setDialog(null)} />
       <main id="noi-dung" tabIndex={-1}>
         {lesson ? (
           <LessonPage key={lesson.id} lesson={lesson} query={query} />
         ) : page === 'pho' ? (
           <StreetPage query={query} />
+        ) : page === 'xuong' ? (
+          <WorkshopPage id={id} query={query} />
+        ) : page === 'ca-truc' ? (
+          <NightPage id={id} />
+        ) : page === 'on-tap' ? (
+          <ReviewPage part={id} id={path[2]} />
         ) : page === 'tu-dien' ? (
           <Glossary />
         ) : page === 'so-tay' ? (
@@ -73,7 +95,7 @@ export function App() {
   );
 }
 
-function Header({ page }: { page: string }) {
+function Header({ page, onFind }: { page: string; onFind: () => void }) {
   const [open, setOpen] = useState(false);
   const names = useProgress((s) => s.names);
   const setNames = useProgress((s) => s.setNames);
@@ -103,6 +125,15 @@ function Header({ page }: { page: string }) {
             Kỹ thuật
           </label>
         </div>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onFind}
+          aria-label="Tìm nhanh"
+          title="Tìm nhanh (Ctrl K)"
+        >
+          <Search size={19} />
+        </button>
         <button
           type="button"
           className="icon-button"

@@ -6,8 +6,11 @@ import type {
   NodeDef,
   NodeRuntime,
   Params,
+  SimEvent,
+  Span,
   SpawnSpec,
   Step,
+  Trace,
   World,
   WorldFactory,
 } from './types.ts';
@@ -23,6 +26,10 @@ const LEAVE_TIME = 1.1;
 /** A balancer needs a moment to notice that a station is gone. */
 export const HEALTH_CHECK_DELAY = 2;
 const MAX_ENTITIES = 700;
+const KEEP_TRACES = 60;
+const KEEP_EVENTS = 120;
+/** The same kind of trouble at the same station is only reported once in this many seconds. */
+const REPORT_EVERY = 12;
 
 interface Done {
   t: number;
@@ -76,6 +83,9 @@ export class Sim {
   totals = { ok: 0, failed: 0, spawned: 0 };
   /** Bumped whenever stations appear, disappear or change, so the scene knows to redraw. */
   revision = 0;
+  /** Finished journeys, oldest first. */
+  traces: Trace[] = [];
+  events: SimEvent[] = [];
   rng: () => number;
 
   private factory: WorldFactory;
@@ -84,6 +94,7 @@ export class Sim {
   private done: Done[] = [];
   private arrivals: number[] = [];
   private marks: Mark[] = [];
+  private reported = new Map<string, number>();
 
   constructor(factory: WorldFactory, params: Params, seed = 7) {
     this.factory = factory;
@@ -233,10 +244,16 @@ export class Sim {
     return out;
   }
 
+  note(text: string, tone: SimEvent['tone'] = 'info'): void {
+    this.events.push({ t: this.t, tone, text });
+    if (this.events.length > KEEP_EVENTS) this.events.shift();
+  }
+
   kill(id: string): void {
     const r = this.runtime.get(id);
     const def = this.nodes.get(id);
     if (!r || !def || r.down) return;
+    this.note(`${def.shop} sập`, 'bad');
     r.down = true;
     r.downSince = this.t;
     r.util = 0;
@@ -251,6 +268,7 @@ export class Sim {
     const r = this.runtime.get(id);
     if (!r?.down) return;
     r.down = false;
+    this.note(`${this.nodes.get(id)?.shop ?? id} chạy lại`, 'good');
     this.revision++;
   }
 
@@ -292,6 +310,9 @@ export class Sim {
       toZ: origin.z,
       t0: this.t,
       t1: this.t,
+      trace: [],
+      depth: 0,
+      open: -1,
     };
     this.entities.set(e.id, e);
     if (!e.job && !e.evil) {
@@ -403,6 +424,7 @@ export class Sim {
 
   private arrive(e: Entity): void {
     if (e.returning) {
+      this.span(e, null);
       this.entities.delete(e.id);
       this.answer(e);
       return;
@@ -419,6 +441,7 @@ export class Sim {
     if (def.pull && r.queue.length >= (def.queueCap ?? 400)) return this.apply(e, { t: 'fail', code: '503' });
     e.state = 'queue';
     e.since = this.t;
+    this.span(e, 'queue');
     r.queue.push(e.id);
   }
 
@@ -450,6 +473,7 @@ export class Sim {
       e.slot = slot;
       e.state = 'serve';
       e.since = this.t;
+      this.span(e, 'serve');
       const service = typeof def.service === 'function' ? def.service(e, this) : (def.service ?? 0);
       // Half a step early, so rounding to whole steps averages out instead of eating capacity.
       e.until = this.t + service - DT / 2;
@@ -461,6 +485,14 @@ export class Sim {
 
   private place(id: string): Vec2Like {
     return this.nodes.get(id) ?? this.world.sources.find((s) => s.id === id) ?? { x: 0, z: 0 };
+  }
+
+  /** Closes the current stretch of the journey and opens the next one. */
+  private span(e: Entity, kind: Span['kind'] | null): void {
+    const last = e.trace[e.open];
+    if (last) last.t1 = this.t;
+    if (!kind) return void (e.open = -1);
+    e.open = e.trace.push({ node: e.node, kind, t0: this.t, t1: Infinity, depth: e.depth }) - 1;
   }
 
   private walk(e: Entity, to: string): void {
@@ -480,7 +512,10 @@ export class Sim {
     e.toX = e.x + dx * go;
     e.toZ = e.z + dz * go;
     e.t0 = this.t;
-    e.t1 = this.t + (dist * go) / (side ? WALK_SPEED : PARCEL_SPEED);
+    const hop = this.world.hop;
+    const trip = hop ? (side ? hop.walk : hop.parcel) : (dist * go) / (side ? WALK_SPEED : PARCEL_SPEED);
+    e.t1 = this.t + trip;
+    this.span(e, 'walk');
     if (!e.returning) {
       const r = this.runtime.get(to);
       if (r) r.inbound++;
@@ -507,6 +542,7 @@ export class Sim {
       const targets = Array.isArray(step.to) ? step.to : [step.to];
       e.state = 'wait';
       e.since = this.t;
+      this.span(e, 'wait');
       e.pending = targets.length;
       e.worst = 'ok';
       e.callId++;
@@ -519,6 +555,10 @@ export class Sim {
           e.worst = 'fail';
           continue;
         }
+        child.trace = e.trace;
+        child.depth = e.depth + 1;
+        child.open = -1;
+        this.span(child, 'walk');
         child.parent = e.id;
         child.callId = e.callId;
         child.data = e.data;
@@ -538,6 +578,7 @@ export class Sim {
       const parent = this.entities.get(e.parent);
       if (!parent || parent.state !== 'wait' || parent.callId !== e.callId) {
         // Nobody is waiting any more: the work was wasted.
+        this.span(e, null);
         this.entities.delete(e.id);
         this.mark('wasted');
         return;
@@ -549,6 +590,8 @@ export class Sim {
       return;
     }
     e.outcome = outcome;
+    this.span(e, null);
+    if (!e.job) this.keep(e, outcome, code);
     if (e.job) {
       this.mark(`${e.kind}:${outcome}`);
       this.mark(`${e.kind}:time`, this.t - e.born);
@@ -563,6 +606,26 @@ export class Sim {
     }
     e.data.code = code;
     this.leave(e);
+  }
+
+  private keep(e: Entity, outcome: Trace['outcome'], code: string): void {
+    this.traces.push({
+      id: e.id,
+      kind: e.kind,
+      evil: e.evil,
+      t0: e.born,
+      t1: this.t,
+      outcome,
+      code,
+      spans: e.trace,
+    });
+    if (this.traces.length > KEEP_TRACES) this.traces.shift();
+    if (outcome !== 'fail' || e.evil) return;
+    const key = `${e.node}:${code}`;
+    const before = this.reported.get(key);
+    this.reported.set(key, this.t);
+    if (before === undefined || this.t - before > REPORT_EVERY)
+      this.note(`${this.nodes.get(e.node)?.shop ?? 'Đầu ngõ'}: khách bắt đầu bỏ về, mã ${code}`, 'bad');
   }
 
   private leave(e: Entity): void {

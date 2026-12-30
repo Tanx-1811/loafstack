@@ -1,7 +1,10 @@
+import { DELIVERY_B } from './delivery-b.ts';
 import { DELIVERY } from './delivery.ts';
+import { SECURITY_B } from './security-b.ts';
 import { SECURITY } from './security.ts';
 import { SYSTEM_A } from './system-a.ts';
 import { SYSTEM_B } from './system-b.ts';
+import { SYSTEM_C } from './system-c.ts';
 import type { Lesson, Term, Track } from './types.ts';
 
 export const TRACKS: Track[] = [
@@ -22,7 +25,18 @@ export const TRACKS: Track[] = [
   },
 ];
 
-export const LESSONS: Lesson[] = [...SYSTEM_A, ...SYSTEM_B, ...DELIVERY, ...SECURITY];
+/** Extra chapters sit where they belong in the story, not at the end. */
+const after = (list: Lesson[], id: string, extra: Lesson): Lesson[] =>
+  list.flatMap((l) => (l.id === id ? [l, extra] : [l]));
+const [bookIndex, breadReady] = SYSTEM_C as [Lesson, Lesson];
+
+export const LESSONS: Lesson[] = [
+  ...after(after([...SYSTEM_A, ...SYSTEM_B], 'tu-giu-nong', bookIndex), 'day-phieu', breadReady),
+  ...DELIVERY,
+  ...DELIVERY_B,
+  ...SECURITY,
+  ...SECURITY_B,
+];
 
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
 export const lessonsOf = (track: string): Lesson[] => LESSONS.filter((l) => l.track === track);

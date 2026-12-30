@@ -5,7 +5,8 @@ import { DT, Sim, type Snapshot } from '../sim/engine.ts';
 import type { Params } from '../sim/types.ts';
 
 const PUBLISH_EVERY = 0.2;
-const HISTORY = 60;
+/** Two minutes of half-second samples; the small sparklines show the last quarter. */
+const HISTORY = 240;
 const HISTORY_EVERY = 0.5;
 
 /** One running scene: the simulation plus everything the screen shows about it. */
@@ -62,6 +63,12 @@ export class Session {
       this.sincePublish = 0;
       this.publish();
     }
+  }
+
+  /** The station list changed from outside, e.g. in the workshop. */
+  redraw(): void {
+    this.sim.rebuild();
+    this.publish();
   }
 
   /** Jumps ahead without drawing. */

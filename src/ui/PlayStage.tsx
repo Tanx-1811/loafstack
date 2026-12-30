@@ -1,23 +1,16 @@
-import { Check, Focus, Pause, Play, Power, RotateCcw, Wrench, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, Check, Focus, Pause, Play, Power, RotateCcw, Wrench, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Readout } from '../lessons/types.ts';
 import type { NodeDef } from '../sim/types.ts';
 import { useProgress } from '../state/progress.ts';
 import type { Session } from '../state/session.ts';
 import { useCalm, useDark, useMedia, useSession, webglWorks } from './hooks.ts';
+import { Inspector } from './Inspector.tsx';
+import { REASONS } from './reasons.ts';
 
 const Stage = lazy(() => import('../scene/Stage.tsx').then((m) => ({ default: m.Stage })));
 
 const SPEEDS = [1, 2, 4];
-
-const REASONS: Record<string, string> = {
-  '429': 'hết phiếu',
-  '500': 'gặp bản lỗi',
-  '502': 'phía sau báo hỏng',
-  '503': 'hết chỗ hoặc xe sập',
-  '504': 'gọi mãi không ai trả lời',
-  timeout: 'chờ quá lâu',
-};
 
 interface Props {
   session: Session;
@@ -26,13 +19,33 @@ interface Props {
   bare?: boolean;
   active?: boolean;
   toast?: string | null;
+  /** Hands the selection to the page, which then decides what a click means. */
+  selection?: { id: string | null; pick: (id: string | null) => void };
+  onMove?: (id: string, x: number, z: number, done: boolean) => void;
+  /** Extra buttons on the card of a selected station. */
+  cardTools?: (id: string) => ReactNode;
+  /** A sentence shown over the scene while the page waits for a click. */
+  note?: ReactNode;
 }
 
-export function PlayStage({ session, interactive = true, bare = false, active = true, toast }: Props) {
+export function PlayStage({
+  session,
+  interactive = true,
+  bare = false,
+  active = true,
+  toast,
+  selection,
+  onMove,
+  cardTools,
+  note,
+}: Props) {
   const dark = useDark();
   const calm = useCalm();
   const small = useMedia('(max-width: 999px)');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
+  const selected = selection ? selection.id : own;
+  const setSelected = selection ? selection.pick : setOwn;
+  const [inspecting, setInspecting] = useState(false);
   const [recentre, setRecentre] = useState(0);
   const [ready, setReady] = useState(false);
   const [can3d] = useState(webglWorks);
@@ -42,8 +55,13 @@ export function PlayStage({ session, interactive = true, bare = false, active = 
     if (bare) return { top: 16, right: 16, bottom: 16, left: 16 };
     // Leave room for the numbers on top, the buttons below and the card beside.
     if (small) return { top: 74, right: 8, bottom: picked ? 150 : 56, left: 8 };
-    return { top: 104, right: picked ? 170 : 24, bottom: 72, left: 24 };
-  }, [bare, small, picked]);
+    return { top: 104, right: picked ? 170 : 24, bottom: inspecting ? 330 : 72, left: 24 };
+  }, [bare, small, picked, inspecting]);
+
+  const pick = useRef(setSelected);
+  useEffect(() => {
+    pick.current = setSelected;
+  });
 
   useEffect(() => {
     if (bare) return;
@@ -55,7 +73,8 @@ export function PlayStage({ session, interactive = true, bare = false, active = 
         session.setPaused(!session.paused);
       } else if (e.key === 'r') session.reset();
       else if (e.key === 'c') setRecentre((n) => n + 1);
-      else if (e.key === 'Escape') setSelected(null);
+      else if (e.key === 'i') setInspecting((v) => !v);
+      else if (e.key === 'Escape') pick.current(null);
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
@@ -74,6 +93,7 @@ export function PlayStage({ session, interactive = true, bare = false, active = 
             insets={insets}
             selected={selected}
             onSelect={interactive ? setSelected : undefined}
+            onMove={onMove}
             labels={labels}
             recentre={recentre}
             onReady={() => setReady(true)}
@@ -89,15 +109,27 @@ export function PlayStage({ session, interactive = true, bare = false, active = 
           store={labels.current}
           selected={selected}
           onSelect={interactive ? setSelected : undefined}
+          pickSources={Boolean(onMove)}
         />
       )}
       {!bare && (
         <>
           <Readouts session={session} />
-          <Bar session={session} onRecentre={() => setRecentre((n) => n + 1)} />
-          <NodeCard session={session} id={selected} onClose={() => setSelected(null)} />
+          <Bar
+            session={session}
+            onRecentre={() => setRecentre((n) => n + 1)}
+            inspecting={inspecting}
+            onInspect={() => setInspecting(!inspecting)}
+          />
+          {inspecting && <Inspector session={session} onClose={() => setInspecting(false)} />}
+          <NodeCard session={session} id={selected} onClose={() => setSelected(null)} tools={cardTools} />
           <DemoNote session={session} />
-          {can3d && ready && <Tip session={session} />}
+          {note && (
+            <div className="demo-note" role="status">
+              {note}
+            </div>
+          )}
+          {can3d && ready && !note && <Tip session={session} />}
           <div className="toast-area" role="status">
             {toast && (
               <p className="toast" key={toast}>
@@ -118,11 +150,13 @@ function Labels({
   store,
   selected,
   onSelect,
+  pickSources,
 }: {
   session: Session;
   store: Map<string, HTMLElement>;
   selected: string | null;
   onSelect?: (id: string | null) => void;
+  pickSources: boolean;
 }) {
   useSession(session);
   const names = useProgress((s) => s.names);
@@ -136,11 +170,25 @@ function Labels({
   };
   return (
     <div className="labels">
-      {s.world.sources.map((src) => (
-        <span key={src.id} ref={keep(src.id)} className="tag tag-source">
-          {names === 'shop' ? src.shop : src.tech}
-        </span>
-      ))}
+      {s.world.sources.map((src) => {
+        const name = names === 'shop' ? src.shop : src.tech;
+        return pickSources && onSelect ? (
+          <button
+            key={src.id}
+            ref={keep(src.id)}
+            type="button"
+            className="tag tag-source"
+            aria-pressed={selected === src.id}
+            onClick={() => onSelect(selected === src.id ? null : src.id)}
+          >
+            {name}
+          </button>
+        ) : (
+          <span key={src.id} ref={keep(src.id)} className="tag tag-source">
+            {name}
+          </span>
+        );
+      })}
       {s.world.nodes.map((n) => {
         const name = names === 'shop' ? n.shop : n.tech;
         const compact = (crowds.get(n.model) ?? 0) > (small ? 2 : 4) && selected !== n.id;
@@ -222,7 +270,7 @@ function Readouts({ session }: { session: Session }) {
             <div key={r.id} className="readout">
               <dt>{names === 'shop' ? r.shop : r.tech}</dt>
               <dd className={tone}>{r.value(sim, snap)}</dd>
-              {r.spark && <Spark data={session.history.get(r.id) ?? []} />}
+              {r.spark && <Spark data={(session.history.get(r.id) ?? []).slice(-60)} />}
             </div>
           );
         })}
@@ -239,7 +287,17 @@ function Readouts({ session }: { session: Session }) {
   );
 }
 
-function Bar({ session, onRecentre }: { session: Session; onRecentre: () => void }) {
+function Bar({
+  session,
+  onRecentre,
+  inspecting,
+  onInspect,
+}: {
+  session: Session;
+  onRecentre: () => void;
+  inspecting: boolean;
+  onInspect: () => void;
+}) {
   useSession(session);
   return (
     <div className="bar">
@@ -277,12 +335,31 @@ function Bar({ session, onRecentre }: { session: Session; onRecentre: () => void
       >
         <Focus size={18} />
       </button>
+      <button
+        type="button"
+        className="bar-inspect"
+        aria-pressed={inspecting}
+        onClick={onInspect}
+        title="Hành trình một khách, nhật ký, biểu đồ (I)"
+      >
+        <Activity size={18} aria-hidden /> Soi
+      </button>
       <span className="bar-note">Quay chậm khoảng 10 lần so với máy chủ thật</span>
     </div>
   );
 }
 
-function NodeCard({ session, id, onClose }: { session: Session; id: string | null; onClose: () => void }) {
+function NodeCard({
+  session,
+  id,
+  onClose,
+  tools,
+}: {
+  session: Session;
+  id: string | null;
+  onClose: () => void;
+  tools?: (id: string) => ReactNode;
+}) {
   useSession(session);
   const s = session.sim;
   const n: NodeDef | undefined = id ? s.nodes.get(id) : undefined;
@@ -321,6 +398,7 @@ function NodeCard({ session, id, onClose }: { session: Session; id: string | nul
           <dd>{r.handled}</dd>
         </div>
       </dl>
+      {tools?.(n.id)}
       {n.killable && (
         <button
           type="button"
