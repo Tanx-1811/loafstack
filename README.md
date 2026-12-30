@@ -21,7 +21,8 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 - **5 phòng thí nghiệm**: tính số máy, cộng dồn số 9, sửa JWT, SQL injection, chữ ký webhook. JWT và HMAC dùng mật mã thật của trình duyệt.
 - **Nút Tiệm / Kỹ thuật**: đổi mọi nhãn giữa tên trong câu chuyện và thuật ngữ trong nghề.
 - **Chỗ học hôm nay**: mở lại là thấy bài đang dở, số thẻ tới hạn, đề và đêm trực tiếp theo, bảy ngày gần nhất.
-- **Tuỳ chọn**: cỡ chữ, sáng hoặc tối, độ nét của cảnh 3D. Mặc định cảnh tự giảm nét khi máy vẽ không kịp.
+- **Chọn màu**: 9 bộ có sẵn, hoặc tự phối nền, màu nhấn, mái xe, mặt đất, giờ trong phố, rồi cất lại làm bộ của mình. Chọn màu nào chữ cũng tự chỉnh cho đủ tương phản.
+- **Hiển thị**: bốn cỡ chữ, sáng hoặc tối, chữ đậm hơn, màu báo hiệu cho người khó phân biệt đỏ với xanh lá, độ nét của cảnh 3D. Mặc định cảnh tự giảm nét khi máy vẽ không kịp.
 - **Tìm nhanh** bằng Ctrl K, từ điển 115 thuật ngữ tìm được không dấu, sổ tay tải về dạng Markdown, 12 dấu mộc, và liên kết chia sẻ đúng cấu hình đang chạy.
 - **Lưu tiến độ ra tệp** để mang sang máy khác.
 - Giao diện sáng và tối, dùng được bằng bàn phím và trên điện thoại. Máy không có WebGL vẫn học được bằng danh sách.
@@ -31,6 +32,8 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 | Ban đêm trên phố                                 | Phòng thí nghiệm SQL                                       |
 | ------------------------------------------------ | ---------------------------------------------------------- |
 | ![Phố ban đêm](docs/screenshots/pho-ban-dem.png) | ![Phòng thí nghiệm](docs/screenshots/phong-thi-nghiem.png) |
+
+![Chọn màu cho trang và cho con phố](docs/screenshots/chon-mau.png)
 
 | Xưởng, thử tải tới khi gãy           | Ca trực, soi một khách                   |
 | ------------------------------------ | ---------------------------------------- |

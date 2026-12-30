@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## 0.4.0 (2026-12-30)
+
+- Giao diện mới: giấy trắng đặt trên nền kem, chữ lớn hơn một chút, mọi trang cùng bề rộng và cùng một kiểu khung.
+- Chọn màu: 9 bộ có sẵn, hoặc tự phối nền, màu nhấn, mái xe, mặt đất từ bảng màu hay màu bất kỳ. Cất được 6 bộ của riêng bạn.
+- Con phố đổi màu cùng giao diện, có ngày, chiều và đêm. Ca trực luôn diễn ra ban đêm.
+- Màu nào chọn cũng đọc được: chữ và nút tự đậm lên hoặc nhạt đi cho đủ tương phản. Thêm mức chữ đậm, và cặp xanh dương, cam cho người khó phân biệt đỏ với xanh lá.
+- Tuỳ chọn thành ngăn bên cạnh, thấy ngay kết quả khi đổi. Đổi bộ màu được từ ô tìm nhanh. Thêm cỡ chữ nhỏ.
+- Sổ tay cho thấy đã học tới đâu, chuỗi ngày dài nhất, và từng dấu mộc còn thiếu bao nhiêu. Tệp tiến độ mang theo cả bộ màu.
+- App không bao giờ mở thêm cửa sổ trình duyệt trên Windows.
+
 ## 0.3.0 (2026-12-30)
 
 - App viết lại vỏ bằng Rust (Tauri): bộ cài từ hơn 110 MB còn vài MB, một tệp dùng cho mọi máy Mac.

@@ -26,9 +26,13 @@ Web dạy System Design, CI/CD, bảo mật API bằng mô phỏng xe bánh mì 
 
 ## Giao diện
 
-Phẳng, một màu nhấn xanh coban, viền mảnh trung tính. Không gradient, không vạch màu ở cạnh, không ô nền sau biểu tượng. Màu lấy từ biến trong `src/styles.css`, màu cảnh lấy từ `src/scene/palette.ts`. Chữ nhỏ nhất 0.875rem. Dùng `rem` để cỡ chữ trong Tuỳ chọn có tác dụng.
+Phẳng, giấy trắng (`.sheet`) trên nền kem, một màu nhấn, viền mảnh trung tính. Không gradient, không vạch màu ở cạnh, không ô nền sau biểu tượng. Chữ nhỏ nhất 0.875rem. Dùng `rem` để cỡ chữ trong Tuỳ chọn có tác dụng.
 
-Trang có cảnh phố dùng khung `Split`. Mục mới trong thanh điều hướng: đừng, chỉ có bốn chỗ; đặt nó vào Thực hành hoặc Ôn tập.
+Mọi màu của trang tính từ một `Look` trong `src/state/look.ts` (`tokens`), màu cảnh tính từ cùng `Look` đó trong `src/scene/palette.ts`. Trong CSS chỉ dùng biến; khối `:root` là kết quả của `DEFAULT_LOOK`, `tests/unit/look.test.ts` báo khi lệch. Người dùng chọn được màu bất kỳ, nên đừng viết chữ gọi tên màu của xe, và màu mới phải qua `readable` để đủ tương phản.
+
+Màu mái xe đổi qua uniform của shader (`role` trong `src/scene/parts.ts`), không dựng lại hình.
+
+Trang chỉ để đọc dùng `Page` trong `src/ui/bits.tsx`; trang có cảnh phố dùng khung `Split`. Mục mới trong thanh điều hướng: đừng, chỉ có bốn chỗ; đặt nó vào Thực hành hoặc Ôn tập.
 
 ## Lệnh
 
