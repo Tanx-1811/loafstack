@@ -35,7 +35,8 @@ clearTimeout(late);
 
 const seen = JSON.parse(await readFile(report, 'utf8').catch(() => '{"error":"app không báo lại trong 90 giây"}'));
 const saved = JSON.parse(await readFile(join(data, 'progress.json'), 'utf8'));
-await rm(dir, { recursive: true });
+// On Windows the web view can hold on to its files for a moment after the app is gone.
+await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 console.log(JSON.stringify(seen, null, 2));
 
 const checks = {

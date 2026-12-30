@@ -2,7 +2,7 @@
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { needRust, root, run, windows } from './run.mjs';
+import { needRust, retry, root, run, windows } from './run.mjs';
 
 const what = process.argv[2];
 const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
@@ -36,7 +36,8 @@ if (what === 'mac') {
   await mkdir(release, { recursive: true });
   const file = join(release, `Loafstack-${version}-mac.dmg`);
   const image = ['-volname', 'Loafstack', '-srcfolder', dir, '-fs', 'HFS+', '-format', 'ULFO'];
-  run('hdiutil', 'create', '-ov', '-quiet', ...image, file);
+  // Now and then a build machine says the disk is busy.
+  retry(3, 'hdiutil', 'create', '-ov', '-quiet', ...image, file);
   await rm(dir, { recursive: true });
   console.log(file);
 }

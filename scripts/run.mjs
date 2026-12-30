@@ -21,8 +21,20 @@ env.CARGO_ENCODED_RUSTFLAGS = [
   `--remap-path-prefix=${homedir()}=home`,
 ].join('\x1f');
 
+const start = (command, args) => spawnSync(command, args, { cwd: root, stdio: 'inherit', shell: windows, env });
+
+/** Runs a command, and again after a pause for as long as `tries` allows. */
+export function retry(tries, command, ...args) {
+  for (; tries > 1; tries--) {
+    if (start(command, args).status === 0) return;
+    console.error(`${command} chưa được, thử lại sau 5 giây.`);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+  }
+  run(command, ...args);
+}
+
 export function run(command, ...args) {
-  const done = spawnSync(command, args, { cwd: root, stdio: 'inherit', shell: windows, env });
+  const done = start(command, args);
   if (done.error || done.status) {
     if (done.error) console.error(done.error.message);
     process.exit(done.status || 1);
