@@ -34,7 +34,7 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 
 ## Cài thành app
 
-App chạy hoàn toàn không cần mạng. Cách cài và cách qua cảnh báo lần đầu mở: [docs/cai-dat.md](docs/cai-dat.md).
+Tải bộ cài cho Mac và Windows ở trang [Releases](https://github.com/Tanx-1811/loafstack/releases). App chạy hoàn toàn không cần mạng. Cách cài và cách qua cảnh báo lần đầu mở: [docs/cai-dat.md](docs/cai-dat.md).
 
 Tự đóng gói từ mã nguồn:
 

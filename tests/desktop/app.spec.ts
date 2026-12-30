@@ -85,6 +85,12 @@ test('liên kết loafstack:// mở đúng trang, sao chép liên kết và lưu
 test('trình đơn đi tới từng trang và nhớ cỡ cửa sổ', async () => {
   const data = await fresh();
   const { app, page } = await start(data);
+  const fits = await app.evaluate(({ BrowserWindow, screen }) => {
+    const [w, h] = BrowserWindow.getAllWindows()[0]!.getSize() as [number, number];
+    const area = screen.getPrimaryDisplay().workAreaSize;
+    return w <= area.width && h <= area.height;
+  });
+  expect(fits).toBe(true);
   const click = (label: string) =>
     app.evaluate(({ Menu }, name) => {
       const all = Menu.getApplicationMenu()!.items.flatMap((i) => i.submenu?.items ?? []);
@@ -94,10 +100,10 @@ test('trình đơn đi tới từng trang và nhớ cỡ cửa sổ', async () =
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ca trực đêm');
   await click('Tìm nhanh…');
   await expect(page.getByRole('combobox')).toBeVisible();
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1100, 740));
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(900, 640));
   await app.close();
   const again = await start(data);
   const size = await again.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getSize());
-  expect(size).toEqual([1100, 740]);
+  expect(size).toEqual([900, 640]);
   await again.app.close();
 });

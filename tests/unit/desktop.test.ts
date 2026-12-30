@@ -40,6 +40,8 @@ describe('phục vụ trang trong app', () => {
     await mkdir(join(dir, 'dist/assets'), { recursive: true });
     await writeFile(join(dir, 'secret.txt'), 'bí mật');
     await writeFile(join(dir, 'dist/index.html'), '<html><script>var a = 1;</script></html>');
+    await writeFile(join(dir, 'dist/lf.html'), '<script>\nvar a;\n</script>');
+    await writeFile(join(dir, 'dist/crlf.html'), '<script>\r\nvar a;\r\n</script>');
     await writeFile(join(dir, 'dist/assets/a.js'), '1');
     const answer = serve(join(dir, 'dist'));
     get = (url) => answer({ url } as Request);
@@ -53,6 +55,11 @@ describe('phục vụ trang trong app', () => {
     expect(csp).toMatch(/script-src 'self' 'sha256-[\w+/=]+';/);
     expect(csp).not.toContain('http');
     expect((await get('app://loafstack/assets/a.js')).headers.get('content-type')).toContain('javascript');
+  });
+
+  it('trang đóng gói trên Windows (xuống dòng CRLF) vẫn ra cùng một mã băm', async () => {
+    const script = (r: Response) => /'sha256-[^']+'/.exec(r.headers.get('content-security-policy')!)![0];
+    expect(script(await get('app://loafstack/crlf.html'))).toBe(script(await get('app://loafstack/lf.html')));
   });
 
   it('không lấy được gì ngoài thư mục của trang', async () => {

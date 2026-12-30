@@ -20,7 +20,8 @@ let waiting = routeOf(linkIn(process.argv));
 
 const placeFile = () => join(app.getPath('userData'), 'window.json');
 function lastPlace() {
-  const size = { width: 1360, height: 860 };
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  const size = { width: Math.min(1360, width), height: Math.min(860, height) };
   try {
     const b = JSON.parse(readFileSync(placeFile(), 'utf8'));
     if (![b.x, b.y, b.width, b.height].every(Number.isFinite)) return size;

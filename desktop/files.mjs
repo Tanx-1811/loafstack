@@ -14,10 +14,13 @@ const TYPES = {
   '.json': 'application/json',
 };
 
-/** Nothing is ever fetched from the internet, and only our own scripts run. */
+/**
+ * Nothing is ever fetched from the internet, and only our own scripts run.
+ * Browsers turn CRLF into LF before hashing, so a page built on Windows has to be hashed that way too.
+ */
 function policy(html) {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-    (m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`,
+    (m) => `'sha256-${createHash('sha256').update(m[1].replace(/\r\n?/g, '\n')).digest('base64')}'`,
   );
   return [
     "default-src 'none'",

@@ -1,6 +1,6 @@
 # Cài Loafstack vào máy
 
-App chạy không cần mạng và không gửi gì đi đâu. Tiến độ nằm trên máy bạn.
+Tải bộ cài ở trang [Releases](https://github.com/Tanx-1811/loafstack/releases). App chạy không cần mạng và không gửi gì đi đâu. Tiến độ nằm trên máy bạn.
 
 App chưa có chứng chỉ trả phí của Apple và Microsoft, nên lần đầu mở máy sẽ hỏi lại. Chỉ làm theo các bước dưới nếu bạn lấy tệp từ nơi bạn tin.
 

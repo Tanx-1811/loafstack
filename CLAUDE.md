@@ -31,4 +31,6 @@ Phẳng, một màu nhấn xanh coban, viền mảnh trung tính. Không gradien
 
 ## Phát hành
 
-CI chỉ được chạy khi người chủ tự đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Workflow là `.github/workflows/release.yml`. Hiện chưa có remote, chưa chọn giấy phép.
+CI chỉ được chạy khi người chủ tự đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Workflow là `.github/workflows/release.yml`. Repo công khai Tanx-1811/loafstack. Chưa chọn giấy phép.
+
+Đã cân nhắc viết lại bằng Rust (2026-12-30) và không làm: mô phỏng chỉ tốn 0,0013 ms mỗi khung hình, 97% dung lượng app là Chromium.
