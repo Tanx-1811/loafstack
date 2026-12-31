@@ -22,6 +22,7 @@ import {
   type Signals,
   type Swatch,
 } from '../state/look.ts';
+import { VERSION } from '../lib/project.ts';
 import { MAX_LOOKS, useProgress, type Quality, type TextSize, type Theme } from '../state/progress.ts';
 import { useDark } from './hooks.ts';
 
@@ -418,7 +419,6 @@ export function Settings({ open, onClose, onKeys }: { open: boolean; onClose: ()
     if (open && !dialog.current?.open) dialog.current?.showModal();
     else if (!open && dialog.current?.open) dialog.current.close();
   }, [open]);
-  const app = window.loafstackApp;
   return (
     <dialog
       ref={dialog}
@@ -458,7 +458,12 @@ export function Settings({ open, onClose, onKeys }: { open: boolean; onClose: ()
       {open && (
         <div className="settings-body" id="tuy-chon-nhom" role="tabpanel" aria-labelledby={`tuy-chon-${tab}`}>
           {tab === 'mau' ? <Colours /> : <Display onKeys={onKeys} />}
-          {app && <p className="quiet">Loafstack {app.version}</p>}
+          <p className="quiet">
+            Loafstack {VERSION}.{' '}
+            <a href="#/gioi-thieu" onClick={onClose}>
+              Giới thiệu, báo lỗi, giấy phép
+            </a>
+          </p>
         </div>
       )}
     </dialog>

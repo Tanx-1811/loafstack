@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Lỗi bảo mật
+    url: https://github.com/Tanx-1811/loafstack/blob/main/SECURITY.md
+    about: Đừng kể chi tiết ở đây, xem cách báo riêng.

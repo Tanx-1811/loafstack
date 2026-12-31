@@ -2,7 +2,7 @@
 
 # Loafstack
 
-Học **System Design, CI/CD và bảo mật API** bằng cách vận hành một xe bánh mì 3D, từ 10 khách tới 100 triệu khách mỗi ngày. Tiếng Việt, không cần tài khoản, chạy trong trình duyệt hoặc cài thành app trên Mac và Windows.
+Học **System Design, CI/CD và bảo mật API** bằng cách vận hành một xe bánh mì 3D, từ 10 khách tới 100 triệu khách mỗi ngày. Miễn phí, mã nguồn mở, tiếng Việt, không cần tài khoản. Chạy trong trình duyệt hoặc cài thành app trên Mac và Windows.
 
 Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn vặn nút, đánh sập một xe, và hàng người trên phố phản ứng theo đúng quy luật của hệ thống thật. Cảnh 3D chỉ vẽ lại những gì mô phỏng tính ra, không có đoạn nào dựng sẵn.
 
@@ -41,7 +41,7 @@ Mỗi bài có một mô phỏng hàng đợi chạy thật phía sau. Bạn v�
 
 ## Cài thành app
 
-Tải bộ cài cho Mac và Windows ở trang [Releases](https://github.com/Tanx-1811/loafstack/releases). App chạy hoàn toàn không cần mạng. Cách cài và cách qua cảnh báo lần đầu mở: [docs/cai-dat.md](docs/cai-dat.md).
+Tải bộ cài cho Mac và Windows ở trang [Releases](https://github.com/Tanx-1811/loafstack/releases). Trang đó chưa có bản nào thì tự đóng gói theo cách bên dưới. App chạy hoàn toàn không cần mạng. Cách cài, cách qua cảnh báo lần đầu mở và cách kiểm tra tệp tải về: [docs/cai-dat.md](docs/cai-dat.md).
 
 Vỏ app viết bằng Rust (Tauri), dùng bộ hiện trang có sẵn của hệ điều hành nên bộ cài chỉ vài MB. Trang bên trong không ra mạng, và chỉ gọi được đúng hai việc của máy: lưu tiến độ, mở hộp thoại lưu tệp.
 
@@ -103,14 +103,21 @@ npm run test:app      # app tự kiểm tra trong cửa sổ thật
 npm run lint
 npm run screenshots   # chụp lại ảnh trong docs/screenshots
 npm run brand         # vẽ lại biểu tượng và ảnh bìa
+npm run licenses      # gom lại giấy phép sau khi đổi thư viện
 ```
 
 Lần đầu chạy kiểm thử trình duyệt cần `npx playwright install chromium webkit`.
 
 ## Phát hành
 
-Quy trình `.github/workflows/release.yml` chỉ chạy khi có người đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Nó kiểm thử rồi đóng gói trên máy Mac và máy Windows thật; nếu chạy từ tag thì tạo sẵn một bản nháp trong mục Releases để xem lại trước khi công bố.
+Quy trình `.github/workflows/release.yml` chỉ chạy khi có người đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Nó kiểm thử rồi đóng gói trên máy Mac và máy Windows thật; nếu chạy từ tag thì tạo sẵn một bản nháp trong mục Releases để xem lại trước khi công bố, kèm mã SHA-256 và chứng nhận nguồn gốc của từng tệp.
+
+## Góp sức
+
+Báo lỗi, chỉ ra chỗ giải thích sai, hay thêm bài mới đều được: [CONTRIBUTING.md](CONTRIBUTING.md). Lỗi bảo mật thì báo riêng theo [SECURITY.md](SECURITY.md).
 
 ## Giấy phép
 
-[MIT](LICENSE). Phông chữ Bricolage Grotesque, Be Vietnam Pro và JetBrains Mono theo giấy phép SIL Open Font License.
+[MIT](LICENSE): được dùng, sửa và chia sẻ lại, kể cả cho mục đích thương mại, miễn là giữ dòng bản quyền.
+
+Phông chữ Bricolage Grotesque, Be Vietnam Pro và JetBrains Mono theo giấy phép SIL Open Font License. Giấy phép của mọi phông chữ và thư viện đi kèm nằm trong [public/giay-phep.txt](public/giay-phep.txt), và xem được trong trang Giới thiệu của app.

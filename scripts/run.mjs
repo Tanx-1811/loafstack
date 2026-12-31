@@ -10,7 +10,7 @@ export const windows = process.platform === 'win32';
 
 // rustup puts its tools here, and not every shell knows about it.
 const cargo = join(homedir(), '.cargo/bin');
-const env = { ...process.env };
+export const env = { ...process.env };
 const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
 if (existsSync(cargo)) env[key] = `${cargo}${delimiter}${env[key]}`;
 

@@ -1,0 +1,29 @@
+name: Báo lỗi
+description: Có gì đó hỏng, đứng, hoặc hiện sai.
+labels: [bug]
+body:
+  - type: textarea
+    id: chuyen-gi
+    attributes:
+      label: Chuyện gì xảy ra?
+      description: Bạn đang làm gì, thấy gì, và đáng ra phải thấy gì. Có ảnh chụp màn hình thì kéo thả vào đây.
+    validations:
+      required: true
+  - type: textarea
+    id: lam-lai
+    attributes:
+      label: Làm sao để gặp lại?
+      description: Từng bước một. Nếu lỗi nằm trong cảnh phố, dán thêm liên kết từ nút "Sao chép liên kết".
+  - type: input
+    id: phien-ban
+    attributes:
+      label: Phiên bản
+      description: Xem ở trang Giới thiệu.
+      placeholder: 0.4.1, app
+    validations:
+      required: true
+  - type: input
+    id: may
+    attributes:
+      label: Máy và trình duyệt
+      placeholder: Windows 11, Edge 144

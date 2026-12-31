@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.4.1 (2026-12-31)
+
+- Trang Giới thiệu: phiên bản đang dùng, cách báo lỗi, dữ liệu nằm ở đâu. Mở từ cuối trang chủ, từ Tuỳ chọn hoặc ô tìm nhanh.
+- App và trang web mang theo giấy phép của mọi phông chữ, thư viện bên trong.
+- Bộ cài có mã kiểm tra SHA-256 và chứng nhận của GitHub rằng tệp được dựng từ mã nguồn công khai này.
+- Hướng dẫn góp sức, báo lỗi và báo lỗi bảo mật.
+
 ## 0.4.0 (2026-12-30)
 
 - Giao diện mới: giấy trắng đặt trên nền kem, chữ lớn hơn một chút, mọi trang cùng bề rộng và cùng một kiểu khung.

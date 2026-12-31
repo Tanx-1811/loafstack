@@ -37,6 +37,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 true,
                 &[
                     &Ready::about(app, Some("Giới thiệu Loafstack"), Some(about))?,
+                    &item("#/gioi-thieu", "Mã nguồn và giấy phép", None)?,
                     &line()?,
                     &item("settings", "Tuỳ chọn…", Some("CmdOrCtrl+,"))?,
                     &line()?,

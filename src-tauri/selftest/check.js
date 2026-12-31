@@ -59,6 +59,11 @@
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
     await wait(700);
 
+    // The licences of what is inside have to come along with the app.
+    location.hash = '#/gioi-thieu';
+    await press('Xem toàn văn');
+    out.licences = await until(() => document.querySelector('.licences')?.textContent.includes('tauri'), 5000);
+
     // The page must be able to do only what it needs.
     out.ownPagesClean = blocked.length === 0 ? true : blocked.slice(0, 5);
     out.offline = await fetch('https://example.com').then(

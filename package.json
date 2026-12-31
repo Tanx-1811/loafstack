@@ -1,11 +1,14 @@
 {
   "name": "loafstack",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "description": "Học System Design, CI/CD và bảo mật API qua một xe bánh mì 3D lớn dần từ 10 lên 100 triệu khách.",
   "author": "Loafstack",
   "license": "MIT",
+  "homepage": "https://github.com/Tanx-1811/loafstack#readme",
+  "repository": "github:Tanx-1811/loafstack",
+  "bugs": "https://github.com/Tanx-1811/loafstack/issues",
   "engines": {
     "node": ">=22.12"
   },
@@ -26,7 +29,8 @@
     "app": "node scripts/app.mjs dev",
     "app:mac": "node scripts/app.mjs mac",
     "app:win": "node scripts/app.mjs win",
-    "test:app": "node scripts/selftest.mjs"
+    "test:app": "node scripts/selftest.mjs",
+    "licenses": "node scripts/licenses.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",

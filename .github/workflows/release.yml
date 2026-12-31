@@ -51,12 +51,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
+      - name: Mã kiểm tra của từng tệp
+        working-directory: files
+        run: sha256sum Loafstack-* | tee SHA256SUMS.txt
       - name: Tạo bản nháp trong mục Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,3 +69,8 @@ jobs:
         run: |
           node scripts/notes.mjs > notes.md
           gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "Loafstack $GITHUB_REF_NAME" --notes-file notes.md
+      # After the draft, so that trouble here never costs us the installers.
+      - name: Chứng nhận tệp được dựng từ mã nguồn này
+        uses: actions/attest@v4
+        with:
+          subject-path: files/Loafstack-*

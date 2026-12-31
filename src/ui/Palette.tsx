@@ -39,6 +39,7 @@ const ITEMS: Item[] = [
   item('Trang', 'Phỏng vấn thử', '#/on-tap/phong-van', 'interview'),
   item('Trang', 'Từ điển', '#/tu-dien', 'glossary'),
   item('Trang', 'Sổ tay', '#/so-tay', 'sao luu tien do backup'),
+  item('Trang', 'Giới thiệu', '#/gioi-thieu', 'about giay phep license ma nguon bao loi phien ban rieng tu'),
   item('Trang', 'Tuỳ chọn', 'settings', 'cai dat mau sac giao dien co chu settings'),
   ...LESSONS.map((l) => item('Bài học', l.title, `#/bai/${l.id}`, l.topic)),
   ...GLOSSARY.map((g) => item('Thuật ngữ', g.tech, `#/bai/${g.lesson.id}`, g.shop)),

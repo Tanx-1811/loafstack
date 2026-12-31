@@ -1839,6 +1839,43 @@ button.tag:hover {
 .terms-wide > div:first-child {
   padding-top: 18px;
 }
+.columns > .sheet > p + p {
+  margin-top: 10px;
+}
+.libraries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 32px;
+  margin-block: 16px 24px;
+  padding: 0;
+  list-style: none;
+}
+.libraries li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.libraries b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.libraries span {
+  color: var(--ink-2);
+}
+.licences {
+  max-height: 60vh;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--wash);
+  font: 0.875rem/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .notes article {
   padding: 20px 0;
 }

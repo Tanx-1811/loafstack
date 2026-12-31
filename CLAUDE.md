@@ -43,6 +43,8 @@ Trang chỉ để đọc dùng `Page` trong `src/ui/bits.tsx`; trang có cảnh 
 
 ## Phát hành
 
-CI chỉ được chạy khi người chủ tự đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Workflow là `.github/workflows/release.yml`. Repo công khai Tanx-1811/loafstack. Giấy phép MIT.
+CI chỉ được chạy khi người chủ tự đẩy tag `vX.Y.Z` hoặc bấm Run workflow. Workflow là `.github/workflows/release.yml`. Repo công khai Tanx-1811/loafstack, miễn phí, giấy phép MIT.
+
+Đổi thư viện npm hoặc crate thì chạy `npm run licenses` rồi commit `public/giay-phep.txt` và `src/lib/libraries.json`: bộ cài phải mang theo giấy phép của những thứ bên trong. App không mở được liên kết ngoài, nên trang Giới thiệu đưa nút chép địa chỉ thay vào đó.
 
 Chỉ vỏ app viết bằng Rust. Mô phỏng giữ TypeScript: đo được 0,0013 ms mỗi khung hình, chuyển sang Rust không nhanh hơn mà mất phần dùng chung với web.

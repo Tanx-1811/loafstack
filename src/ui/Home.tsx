@@ -34,6 +34,9 @@ export function Home() {
           Các con số trong mô phỏng được thu nhỏ để dễ nhìn. Chúng cho thấy quy luật, không thay cho việc đo trên hệ
           thống thật.
         </p>
+        <p>
+          Miễn phí, mã nguồn mở. <a href="#/gioi-thieu">Giới thiệu, báo lỗi, giấy phép</a>
+        </p>
       </footer>
     </>
   );

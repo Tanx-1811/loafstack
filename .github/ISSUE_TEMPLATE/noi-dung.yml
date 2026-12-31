@@ -1,0 +1,18 @@
+name: Góp ý nội dung bài học
+description: Chỗ giải thích sai, khó hiểu, hoặc một bài bạn mong có.
+labels: [documentation]
+body:
+  - type: input
+    id: bai
+    attributes:
+      label: Bài nào?
+      placeholder: Tủ giữ nóng
+    validations:
+      required: true
+  - type: textarea
+    id: gop-y
+    attributes:
+      label: Bạn muốn góp ý gì?
+      description: Nếu là chỗ sai, chép lại câu đó và nói vì sao. Có tài liệu tham khảo thì càng tốt.
+    validations:
+      required: true

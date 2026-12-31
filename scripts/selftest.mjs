@@ -46,6 +46,7 @@ const checks = {
   // Build machines may have no graphics card; the page then shows its plain list.
   'vẽ được cảnh 3D': process.env.CI ? seen.fps > 0 : seen.scene && seen.webgl && seen.fps >= 30,
   'ghi tiến độ ra tệp': Object.keys(saved.state.cards ?? {}).length === 1,
+  'mở được giấy phép của các thư viện đi kèm': seen.licences === true,
   'trang không vướng chính sách bảo mật của mình': seen.ownPagesClean === true,
   // Windows hands the page an empty stand-in even when no window was opened.
   'không ra mạng, không sang trang khác': seen.offline && (seen.newWindow || seen.refusedWindows > 0) && seen.stayed,

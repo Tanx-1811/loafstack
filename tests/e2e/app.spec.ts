@@ -437,6 +437,20 @@ test('nhãn trong cảnh đông không đè nhau', async ({ page }) => {
   expect(clashes).toEqual([]);
 });
 
+test('giới thiệu: mở từ tuỳ chọn, xem được giấy phép đi kèm, báo lỗi có sẵn phiên bản', async ({ page }) => {
+  await page.goto('/#/so-tay');
+  await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Giới thiệu' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Giới thiệu');
+  await page.getByRole('button', { name: 'Xem toàn văn' }).click();
+  await expect(page.locator('.licences')).toContainText('SIL OPEN FONT LICENSE');
+  await expect(page.locator('.licences')).toContainText('tauri');
+  const report = new URL((await page.getByRole('link', { name: 'Báo lỗi' }).getAttribute('href'))!);
+  expect(report.searchParams.get('template')).toBe('loi.yml');
+  expect(report.searchParams.get('phien-ban')).toMatch(/^\d+\.\d+\.\d+, trình duyệt$/);
+});
+
 test('đường dẫn sai có trang báo riêng', async ({ page }) => {
   await page.goto('/#/bai/khong-co');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không có bài này');
@@ -463,6 +477,7 @@ const PAGES = [
   ['phố', '/#/pho?muc=7&xe=10&kiot=1&tu=1&day=1'],
   ['từ điển', '/#/tu-dien'],
   ['sổ tay', '/#/so-tay'],
+  ['giới thiệu', '/#/gioi-thieu'],
   ['xưởng', '/#/xuong'],
   ['xưởng, dựng', '/#/xuong/khai-truong', 'Dựng'],
   ['xưởng, thử sức', '/#/xuong/tram-trieu', 'Thử sức'],

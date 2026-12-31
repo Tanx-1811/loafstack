@@ -4,6 +4,7 @@ import { lessonById } from '../lessons/index.ts';
 import { COMMAND, isApp } from '../lib/native.ts';
 import { useProgress } from '../state/progress.ts';
 import { useView } from '../state/view.ts';
+import { About } from './About.tsx';
 import { Glossary } from './Glossary.tsx';
 import { Guard } from './Guard.tsx';
 import { Home } from './Home.tsx';
@@ -36,6 +37,7 @@ const TITLES: Record<string, string> = {
   'on-tap': 'Ôn tập',
   'tu-dien': 'Từ điển',
   'so-tay': 'Sổ tay',
+  'gioi-thieu': 'Giới thiệu',
 };
 
 type Dialog = 'find' | 'keys' | 'settings' | null;
@@ -125,6 +127,8 @@ export function App() {
             <Glossary />
           ) : page === 'so-tay' ? (
             <Notebook />
+          ) : page === 'gioi-thieu' ? (
+            <About />
           ) : page === 'bai' ? (
             <Missing />
           ) : (
